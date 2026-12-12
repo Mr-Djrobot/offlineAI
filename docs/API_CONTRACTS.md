@@ -1,3 +1,14 @@
 # API Contracts
 
 No product API is implemented in M0. Future contracts must define authentication, authorization, audit identifiers, idempotency, error shape, versioning, and evidence references before implementation.
+
+## M1 local API
+
+All routes use /api/v1 and same-origin cookies. POST requires X-Aegis set to portal. Errors use a detail string. There are no execution or evidence APIs yet.
+
+- POST /login accepts name and password, rotates the presented session on success and returns name. Five consecutive failed attempts lock the account for five minutes. Sessions expire after eight hours.
+- GET /dashboard returns name, role and owned projects with id, name and Unix creation time in seconds (created).
+- POST /projects accepts name for editors. Returns 201 with id or 409 for an existing exact trimmed name per owner.
+- POST /logout revokes the presented session and returns 204 even if already revoked.
+
+Audit rows carry local numeric identifiers and HMAC signatures over actor, action and timestamp. This does not detect deletion or replay. Session identifiers are stored as hashes. HTTP cookies are for loopback development only. HTTPS sets Secure.

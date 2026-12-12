@@ -1,13 +1,7 @@
 # Handoff
 
-## Current checkpoint
+M1 is ready for review on feature/m1-portal. Follow README.md for a local demo. The dashboard starts empty and lists only owned projects. No shared memberships or public registration exist.
 
-M0 has a local Git checkpoint. The publication branch excludes source attachments and local backups. `./.factory/scripts/validate_m0.sh` passed with 27 required artifacts present and valid. The validation script is the source of truth for repository-level M0 checks.
+Before merge, record human security approval. Validate PostgreSQL separately and apply infrastructure default-deny egress before deployment. The local browser test intercepts page requests and the API test blocks socket connections. Neither proves host firewall policy. Review key custody, TLS, rate limits, retention and audit deletion protection before multi-user deployment.
 
-## Next session
-
-Read `AGENTS.md`, `project/PROJECT_STATE.json`, and `project/CURRENT_SPRINT.md`. Run `./.factory/scripts/validate_m0.sh`. If it passes, begin M1 planning for portal, authentication, dashboard, and database boundaries.
-
-## Open validation items
-
-Model quality and licensing, hardware sizing, Apple offline provisioning, exact regulatory mappings, PQC interoperability, and independent security validation remain open by design.
+Next milestone is M2 offline inference and orchestration. Model licensing, hardware sizing and independent security validation remain open.

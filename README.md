@@ -1,27 +1,22 @@
-# offlineAI
-experiment
-
 # AegisQA
 
-Private AI quality engineering for regulated enterprises.
+M1 adds a local React portal and FastAPI service. Editors create and search their projects. Viewers have read-only access to their own records. Accounts are provisioned locally. This development release is for loopback use with synthetic data.
 
-This repository is starting at milestone M0. M0 establishes the development factory and project operating system; product services are intentionally not claimed as implemented yet.
+## Run locally
 
-## Repository map
+Use Python 3.12, Node 24 and pnpm 11. From the repository root in PowerShell, with a virtual environment activated, run the following. Provision packages on a connected build host or from approved local caches before disconnecting.
 
-- `docs/` — product, architecture, requirements, security, stack, API and quality standards
-- `project/` — roadmap, backlog, state, sprint and handoff context
-- `factory/skills/` — reusable implementation and review instructions
-- `.factory/` — roles, workflows, templates and deterministic checks
-- `frontend/`, `backend/`, `inference/`, `knowledge/`, `execution/`, `workers/` — reserved product module boundaries
-- `tests/` — repository and factory validation
+```powershell
+python -m pip install -r requirements.lock
+pnpm --dir frontend install --frozen-lockfile --ignore-scripts
+pnpm --dir frontend run build
+$env:AEGIS_AUDIT_KEY = python -c "import secrets; print(secrets.token_hex(32))"
+python -m backend.db analyst editor
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
 
-## Start here
+Open http://127.0.0.1:8000 and sign in as analyst with the password entered during provisioning (14–256 characters). For subsequent runs restore the same audit key from private storage and run only the server command. Keep secrets out of Git. For a viewer use a distinct lowercase username and the viewer role.
 
-1. Read `AGENTS.md`.
-2. Read `project/PROJECT_STATE.json` and `project/CURRENT_SPRINT.md`.
-3. Run `./.factory/scripts/validate_m0.sh`.
+The default database is aegis.db in the working directory. Set DATABASE_URL to a local postgresql+psycopg connection URL before provisioning and startup to use PostgreSQL. Only SQLite was tested. Run python -m backend.db without arguments to initialize schema revision 1. Back up before upgrades. Unknown revisions fail closed.
 
-## Current status
-
-M0 foundation is being established. No product feature is considered complete until its code, tests, security checks, and documentation are present and verified.
+See [quality gates](docs/QUALITY_GATES.md), [API](docs/API_CONTRACTS.md) and [handoff](project/HANDOFF.md) before deployment or review.
