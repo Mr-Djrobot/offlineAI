@@ -1,6 +1,6 @@
 # AegisQA
 
-M1 adds a local React portal and FastAPI service. Editors create and search their projects. Viewers have read-only access to their own records. Accounts are provisioned locally. This development release is for loopback use with synthetic data.
+Open the [agent evaluation guide](docs/PILOT.md) for setup, a walkthrough and signed offline installation. See the [milestone review](project/ROADMAP.md) for verified capabilities and outstanding work. Editors create and search their projects. Viewers have read-only access to their own records. Accounts are provisioned locally. This development release is for loopback use with synthetic data.
 
 ## Run locally
 
@@ -25,6 +25,6 @@ See [quality gates](docs/QUALITY_GATES.md), [API](docs/API_CONTRACTS.md) and [ha
 
 After building, make Playwright available to Node in the repository root (tested with 1.62.1 and installed Microsoft Edge). Run python -m backend.preview to print a random loopback address and temporary credentials. This starts an isolated in-memory instance. Normal server startup upgrades schema 1 to 2 automatically. Back up first.
 
-Import synthetic UTF-8 TXT or Markdown, one requirement per line. Local search ranks up to five records by shared terms. Optional AEGIS_MODEL selects a preinstalled model on local Ollama port 11434. Use only offline models with egress blocked. Model responses are advisory. Drafts use fixed rules. The transfer sample supports automated numeric checks, other text gets editable manual templates.
+Import synthetic UTF-8 TXT or Markdown, one requirement per line. Local search ranks up to five records by shared terms and optional local semantic similarity. Optional AEGIS_MODEL selects a preinstalled model on local Ollama port 11434. Use only offline models with egress blocked. Model responses are advisory. Drafts use fixed rules. The transfer sample supports automated numeric checks, other text gets editable manual templates.
 
 The run button executes a fixed Playwright worker against execution/transfer.html only. Review exported scripts separately and provision dependencies and browser drivers offline before manual use. AEGIS_DEVICE_OWNER and AEGIS_APPIUM_SESSION enable screenshot polling from an existing Appium session on loopback port 4723 for the named account. Use a dedicated synthetic device and stop the viewer when done. The preview stores up to 100 runs per project, including screenshots. Reports include project content and evidence. Keep them local.

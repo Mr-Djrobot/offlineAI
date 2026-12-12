@@ -1,12 +1,120 @@
 {
   "project": "AegisQA",
-  "milestone": "M1",
+  "milestone": "M14 local evaluation",
   "items": [
-    {"id":"M0-001","title":"Create repository operating instructions","status":"done","priority":"P0"},
-    {"id":"M0-002","title":"Create durable project context and roadmap","status":"done","priority":"P0"},
-    {"id":"M0-003","title":"Create reusable development roles and skills","status":"done","priority":"P0"},
-    {"id":"M0-004","title":"Create deterministic M0 validation","status":"done","priority":"P0"},
-    {"id":"M0-005","title":"Create Git recovery checkpoint","status":"done","priority":"P0"},
-    {"id":"M1-001","title":"Implement portal, authentication, dashboard and persistence","status":"review","priority":"P0"}
+    {
+      "id": "M0-001",
+      "title": "Create repository operating instructions",
+      "status": "done",
+      "priority": "P0"
+    },
+    {
+      "id": "M0-002",
+      "title": "Create durable project context and roadmap",
+      "status": "done",
+      "priority": "P0"
+    },
+    {
+      "id": "M0-003",
+      "title": "Create reusable development roles and skills",
+      "status": "done",
+      "priority": "P0"
+    },
+    {
+      "id": "M0-004",
+      "title": "Create deterministic M0 validation",
+      "status": "done",
+      "priority": "P0"
+    },
+    {
+      "id": "M0-005",
+      "title": "Create Git recovery checkpoint",
+      "status": "done",
+      "priority": "P0"
+    },
+    {
+      "id": "M1-001",
+      "title": "Implement portal, authentication, dashboard and persistence",
+      "status": "merged",
+      "priority": "P0"
+    },
+    {
+      "status": "open",
+      "id": "M2-002",
+      "title": "Live generative model evaluation",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M3-002",
+      "title": "Rich file parsers and persistent vector index",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M4-002",
+      "title": "Broader domain rules and version management",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M5-002",
+      "title": "Independent compilation and Selenium execution",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M6-002",
+      "title": "Physical Android and iOS execution",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M7-002",
+      "title": "General repair analysis",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M8-002",
+      "title": "Longitudinal defect validation",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M9-002",
+      "title": "Additional domain generators",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M10-002",
+      "title": "Independent server and schema validation",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M11-002",
+      "title": "Private bidirectional connectors",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M12-002",
+      "title": "Federation, key custody, recovery and independent review",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M13-002",
+      "title": "Full runtime distribution, upgrades and rollback",
+      "priority": "review"
+    },
+    {
+      "status": "open",
+      "id": "M14-002",
+      "title": "Load, independent security and customer pilot",
+      "priority": "review"
+    }
   ]
 }

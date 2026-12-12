@@ -18,3 +18,11 @@ AegisQA_Master_Milestone_Context*
 *.db*
 *.sqlite*
 .venv/
+.models/
+.inference/
+.pilot/
+*.pem
+*.key
+*.lic
+*.onnx
+*.zip

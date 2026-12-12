@@ -1,16 +1,19 @@
-# Roadmap
+# Milestone review
 
-| Milestone | Scope | Priority |
+| Stage | Exercised locally | Remaining validation or delivery |
 | --- | --- | --- |
-| M0 | Development factory, agents, skills, standards | P0 |
-| M1 | Portal, authentication, dashboard, database | P0 |
-| M2 | Offline inference and orchestration | P0 |
-| M3 | File ingestion, RAG, requirements | P0 |
-| M4 | Test management and coverage | P0 |
-| M5 | Playwright and Selenium | P0 |
-| M6 | Appium Android/iOS and streaming | P1 |
-| M7 | Controlled healing | P1 |
-| M8 | Analytics, reports, impact | P1 |
-| M9 | Synthetic data | P1 |
-| M10 | API mocking/testing | P1 |
-| M11-M14 | Integrations, security, installer, pilot validation | P2 |
+| M0 | Repository checks | Maintain release discipline |
+| M1 | Local sessions, projects and SQLite | PostgreSQL and enterprise identity |
+| M2 | Local MiniLM, tool routing and goal history | Live generative model evaluation |
+| M3 | Text ingestion and semantic retrieval | Rich file parsers and persistent vector index |
+| M4 | Linked drafts, review and coverage | Broader domain rules and version management |
+| M5 | Edge worker, TypeScript and Java exports | Independent compilation and Selenium execution |
+| M6 | Session viewer with mocked Appium transport | Physical Android and iOS execution |
+| M7 | Fixed selector repair and assertion-preserving rerun | General repair analysis |
+| M8 | Run history, failure counts, gaps and export | Longitudinal defect validation |
+| M9 | Seeded transfer records and invalid inputs | Additional domain generators |
+| M10 | In-memory HTTP scenarios and stub export | Independent server and schema validation |
+| M11 | Jira and Xray CSV, Confluence text import | Private bidirectional connectors |
+| M12 | Account signatures, ownership, dual release signatures | Federation, key custody, recovery and independent review |
+| M13 | Signed offline Python package and expiring entitlement | Full runtime distribution, upgrades and rollback |
+| M14 | Local regression, evidence checks and microbenchmark | Load, independent security and customer pilot |

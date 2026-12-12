@@ -23,7 +23,7 @@ def preview():
         db.create_user(main.engine, "demo", "editor", password)
         data = dict(requirements=[], cases=[], runs=[], repairs=[])
         quality.ingest(data, quality.Command(revision=0, source="Transfer sandbox"))
-        quality.design(data)
+        quality.studio.orchestrate(data, "Prepare full suite for digital banking", quality.design, quality.answer)
         with main.engine.begin() as conn:
             pid = conn.execute(db.projects.insert().values(owner="demo", name="Digital banking",
                                created=int(time.time()))).inserted_primary_key[0]

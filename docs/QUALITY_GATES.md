@@ -24,3 +24,7 @@ node tests/smoke.cjs
 ```
 
 The smoke test needs Microsoft Edge and Playwright available to Node via local installation or NODE_PATH. It uses disposable in-memory data. Python tests check schema re-entry, persistence, isolation, lockout, session expiry and revocation, request guards and offline operation. Record human review before merging.
+
+## Agent evaluation
+
+Run the preceding checks with AEGIS_ENCODER configured per PILOT.md. Require all 16 Python checks and the Edge flow. Without an encoder the semantic test skips. Exercise signed installation in a fresh directory, verify the entitlement and confirm the portal serves its compiled index. Pilot checks cover fixture consistency and current project evidence only.

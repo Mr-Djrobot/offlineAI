@@ -21,6 +21,11 @@ ttl = 8 * 3600
 
 @asynccontextmanager
 async def lifespan(app):
+    root = Path(__file__).resolve().parents[1]
+    if (root/"manifest.json").exists() or os.getenv("AEGIS_LICENSE"):
+        from .release import check_license
+        app.state.license = check_license(os.getenv("AEGIS_PUBLIC_KEY",root/"public.key"),
+                                          os.getenv("AEGIS_LICENSE",root/"pilot.lic"))
     if len(os.getenv("AEGIS_AUDIT_KEY", "")) < 32:
         raise RuntimeError("Set AEGIS_AUDIT_KEY before starting the portal")
     migrate(engine)
@@ -33,6 +38,10 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 
 @app.middleware("http")
 async def protect(request: Request, call_next):
+    from datetime import date
+    license_info = getattr(app.state, "license", None)
+    if license_info and license_info["expires"] < date.today().isoformat():
+        return JSONResponse({"detail":"Offline license expired."}, 403)
     if request.method == "POST" and request.headers.get("x-aegis") != "portal":
         return JSONResponse({"detail": "Missing portal header"}, 403)
     response = await call_next(request)

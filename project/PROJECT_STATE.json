@@ -1,11 +1,12 @@
 {
- "project":"AegisQA","version":"0.3.0-preview","current_milestone":"M2–M8 partial",
- "current_sprint":"S03 local quality workspace",
- "completed_task":"Local transfer sandbox vertical slice",
- "completed_modules":["M0 factory","M1 portal foundation"],
- "verified_checks":["M0 validation","Python compilation","TypeScript and Vite build","10 unittest cases including SQLite upgrade and mocked adapters","Edge smoke including old locator, approval, rerun, mobile width and egress guard"],
- "test_pass_count":11,"test_fail_count":0,
- "blockers":["Live Ollama, Appium, Selenium and PostgreSQL verification outstanding","Security review required before merge"],
- "next_action":"Validate adapters on provisioned local infrastructure",
- "next_task":"Extend coverage beyond transfer sandbox"
+ "project":"AegisQA","version":"0.4.0-preview","current_milestone":"M14 local evaluation",
+ "current_sprint":"S04 agent workspace",
+ "completed_task":"Integrate M2–M8 preview and add local M9–M14 evaluation tools",
+ "completed_modules":["M0 factory","M1 portal foundation","Local agent demonstration"],
+ "verified_checks":["M0 validation","Python compilation","TypeScript and Vite build","16 unit and integration tests including real local MiniLM","Edge workflow smoke","Offline signed package installation and entitlement startup"],
+ "test_pass_count":17,"test_fail_count":0,
+ "blockers":["See project/ROADMAP.md for remaining milestone scope","Human security approval before merge"],
+ "security_violations":[],
+ "next_action":"Independent technical review",
+ "next_task":"Validate full runtime on provisioned isolated infrastructure"
 }

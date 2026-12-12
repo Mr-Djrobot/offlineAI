@@ -15,3 +15,7 @@ Audit rows carry local numeric identifiers and HMAC signatures over actor, actio
 
 ## Workspace preview
 GET /api/v1/projects/{id}/work/state returns the owned workspace and revision. POST sibling actions import, design, edit, approve, legacy, run and repair require an editor and matching revision. A stale revision returns 409. Commands carry revision and optional target case number, source and text. Ask returns ranked reference lines and optional model output. Frame retrieves an authorized local screenshot. Covered means at least one approved case per requirement. Pass rate counts all completed runs, including retries.
+
+## Agent tools
+
+The same workspace URL accepts mission with a goal in text, dataset with count and seed, simulate with optional OpenAPI JSON in text, connect with source and export text, and pilot with revision. GET audit verifies account event signatures. GET state includes optional dataset, API simulation results, readiness and up to 12 recent missions. A new run replaces the current dataset or simulation output. Export results first when comparison is needed.
