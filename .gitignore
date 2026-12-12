@@ -13,3 +13,8 @@ aegisqa.git/
 /attachments/
 *.bundle
 AegisQA_Master_Milestone_Context*
+.deps/
+*.docx
+*.db*
+*.sqlite*
+.venv/
