@@ -35,6 +35,10 @@ events = sa.Table("events", schema,
     Column("action", sa.Text, nullable=False),
     Column("at", sa.BigInteger, nullable=False),
     Column("signature", sa.Text, nullable=False))
+workspace = sa.Table("workspace", schema,
+    Column("project", sa.ForeignKey("projects.id"), primary_key=True),
+    Column("revision", sa.Integer, nullable=False),
+    Column("data", sa.JSON, nullable=False))
 version = sa.Table("schema_version", schema, Column("revision", sa.Integer, primary_key=True))
 
 
@@ -48,8 +52,11 @@ def migrate(engine):
         revision = conn.scalar(sa.select(version.c.revision))
         if revision is None:
             schema.create_all(conn)
-            conn.execute(version.insert().values(revision=1))
-        elif revision != 1:
+            conn.execute(version.insert().values(revision=2))
+        elif revision == 1:
+            workspace.create(conn, checkfirst=True)
+            conn.execute(version.update().values(revision=2))
+        elif revision != 2:
             raise RuntimeError("Unsupported schema revision")
 
 

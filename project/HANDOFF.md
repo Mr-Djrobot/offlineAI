@@ -1,7 +1,6 @@
 # Handoff
+Local review branch feature/local-quality-workspace. Use python -m backend.preview after building the frontend. The temporary account and data expire on exit. Start with Digital banking, approve a numeric case and inspect Automation. For repair practice select the old locator before approving a draft.
 
-M1 is ready for review on feature/m1-portal. Follow README.md for a local demo. The dashboard starts empty and lists only owned projects. No shared memberships or public registration exist.
+The workspace uses schema 2 and optimistic revision checks. Keep deployments single-process during review. Validate PostgreSQL migration, host egress, session isolation, resource limits and audit retention before rollout. Review all generated content manually. Use synthetic inputs only.
 
-Before merge, record human security approval. Validate PostgreSQL separately and apply infrastructure default-deny egress before deployment. The local browser test intercepts page requests and the API test blocks socket connections. Neither proves host firewall policy. Review key custody, TLS, rate limits, retention and audit deletion protection before multi-user deployment.
-
-Next milestone is M2 offline inference and orchestration. Model licensing, hardware sizing and independent security validation remain open.
+Pending work includes real local model and Appium tests, semantic indexing, richer import formats, general test authoring, Selenium compilation and execution, mobile execution, general locator analysis and approval history, longer-term impact analytics and independent security review.

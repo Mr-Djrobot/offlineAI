@@ -1,6 +1,17 @@
 {
   "private": true,
-  "scripts": {"build":"tsc --noEmit && vite build"},
-  "dependencies": {"react":"^19.1.0","react-dom":"^19.1.0"},
-  "devDependencies": {"@types/react":"^19.1.0","@types/react-dom":"^19.1.0","typescript":"~5.9.2","vite":"^7.1.0"}
+  "scripts": {
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "lucide-react": "^1.90.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.0"
+  }
 }

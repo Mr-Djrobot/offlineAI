@@ -138,5 +138,8 @@ def create(body: Project, request: Request):
         return {"id": project_id}
 
 
+from .quality import register
+register(app, current, lambda: engine)
+
 app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "frontend/dist",
                            html=True, check_dir=False))

@@ -1,15 +1,11 @@
 {
-  "project": "AegisQA",
-  "version": "0.2.0-m1",
-  "current_milestone": "M1",
-  "current_sprint": "S02 — Local portal",
-  "completed_task": "Implemented local M1 portal on review branch",
-  "completed_modules": ["M0 development factory", "portal", "local authentication", "dashboard", "schema revision 1"],
-  "test_pass_count": 8,
-  "test_fail_count": 0,
-  "verified_checks": ["M0 validation 27 artifacts", "Python compileall", "TypeScript and Vite production build", "7 API and SQLite tests", "Edge browser smoke test with external page requests blocked"],
-  "blockers": ["Human security approval required before merge", "PostgreSQL integration unverified"],
-  "security_violations": [],
-  "next_task": "Review M1 and validate PostgreSQL",
-  "next_action": "Record security review before merging"
+ "project":"AegisQA","version":"0.3.0-preview","current_milestone":"M2–M8 partial",
+ "current_sprint":"S03 local quality workspace",
+ "completed_task":"Local transfer sandbox vertical slice",
+ "completed_modules":["M0 factory","M1 portal foundation"],
+ "verified_checks":["M0 validation","Python compilation","TypeScript and Vite build","10 unittest cases including SQLite upgrade and mocked adapters","Edge smoke including old locator, approval, rerun, mobile width and egress guard"],
+ "test_pass_count":11,"test_fail_count":0,
+ "blockers":["Live Ollama, Appium, Selenium and PostgreSQL verification outstanding","Security review required before merge"],
+ "next_action":"Validate adapters on provisioned local infrastructure",
+ "next_task":"Extend coverage beyond transfer sandbox"
 }

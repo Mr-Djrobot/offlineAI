@@ -12,7 +12,7 @@ from backend import main
 from backend.db import create_user, events, migrate, sessions, users
 
 
-class Portal(unittest.TestCase):
+class PortalBase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -34,6 +34,8 @@ class Portal(unittest.TestCase):
     def project(self, name="Savings"):
         return self.client.post("/api/v1/projects", json={"name": name})
 
+
+class Portal(PortalBase):
     def test_session(self):
         self.assertEqual(self.dashboard().status_code, 401)
         self.assertEqual(self.project().status_code, 401)

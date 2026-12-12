@@ -12,3 +12,6 @@ All routes use /api/v1 and same-origin cookies. POST requires X-Aegis set to por
 - POST /logout revokes the presented session and returns 204 even if already revoked.
 
 Audit rows carry local numeric identifiers and HMAC signatures over actor, action and timestamp. This does not detect deletion or replay. Session identifiers are stored as hashes. HTTP cookies are for loopback development only. HTTPS sets Secure.
+
+## Workspace preview
+GET /api/v1/projects/{id}/work/state returns the owned workspace and revision. POST sibling actions import, design, edit, approve, legacy, run and repair require an editor and matching revision. A stale revision returns 409. Commands carry revision and optional target case number, source and text. Ask returns ranked reference lines and optional model output. Frame retrieves an authorized local screenshot. Covered means at least one approved case per requirement. Pass rate counts all completed runs, including retries.

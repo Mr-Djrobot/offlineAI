@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import { Workspace } from './Workspace'
 
 type Dashboard = {
   name: string
@@ -9,6 +10,7 @@ type Dashboard = {
 }
 
 function Portal() {
+  const [project, select] = useState(0)
   const [user, setUser] = useState<Dashboard | null>(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
@@ -27,7 +29,7 @@ function Portal() {
         if (!res.ok) throw Error((await res.json()).detail)
         form?.reset()
         setSearch('')
-        if (action === 'logout') return setUser(null)
+        if (action === 'logout') {select(0); return setUser(null)}
       }
       const res = await fetch('/api/v1/dashboard')
       if (res.status === 401) return setUser(null)
@@ -45,6 +47,9 @@ function Portal() {
   }
   const alert = error && <p role="alert">{error}</p>
   const rows = user?.projects.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
+  const selected = user?.projects.find(p=>p.id===project)
+  if (selected && user) return <Workspace key={selected.id} project={selected} name={user.name}
+    back={()=>select(0)} logout={()=>update('logout')} expired={()=>{select(0);setUser(null)}} />
   return <>
     <header><strong><i>◇</i> AegisQA</strong><span>● Local workspace</span>
       {user && <button disabled={busy} onClick={() => update('logout')}>Sign out</button>}
@@ -69,6 +74,7 @@ function Portal() {
         <input type="search" placeholder="Search projects" aria-label="Search projects" value={search}
           onChange={e => setSearch(e.target.value)} />
         {rows?.length ? rows.map(p => <article key={p.id}><strong>{p.name}</strong>
+          <button onClick={()=>select(p.id)}>Open workspace →</button>
           <time>Created {new Date(p.created * 1000).toLocaleDateString()}</time></article>)
           : <p>{search ? 'No matching projects.' : 'No projects yet.'}</p>}
       </section>

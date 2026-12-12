@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Transfer sandbox</title>
+<style>body{font:18px system-ui;background:#f2f6fb;color:#132345;margin:50px}main{background:white;padding:32px;border-radius:16px}input,button{padding:12px;font:inherit}button{background:#394eda;color:white;border:0}output{display:block;margin-top:24px}</style>
+<main><small>AEGISQA · SYNTHETIC BANK</small><h1>Transfer funds</h1>
+<label>Amount (INR) <input id="amount" type="number"></label>
+<button id="submit-transfer">Validate</button><output id="result"></output></main>
+<script>
+document.querySelector('button').onclick = () => {
+  const amount = Number(document.querySelector('input').value)
+  document.querySelector('output').textContent = amount >= 1 && amount <= 10000 ? 'Accepted' : 'Rejected'
+}
+</script></html>

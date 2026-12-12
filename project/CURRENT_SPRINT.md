@@ -1,3 +1,2 @@
-# S02 — Local portal
-
-M1 covers sign-in, sign-out, session enforcement, editor/viewer authorization, owner-scoped project creation and dashboard search, database initialization and persistence. Review security-sensitive changes before merge. Inference and ingestion follow in M2 and M3.
+# S03 — Local quality workspace
+Build and verify a synthetic project from text ingestion through approved test execution, locator repair and evidence review. Treat M2–M8 as partial pending integration testing and security review.
