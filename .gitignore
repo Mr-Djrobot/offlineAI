@@ -1,0 +1,15 @@
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+*.log
+aegisqa.git/
+/attachments/
+*.bundle
+AegisQA_Master_Milestone_Context*

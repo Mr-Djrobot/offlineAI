@@ -1,0 +1,15 @@
+{
+  "project": "AegisQA",
+  "version": "0.1.0-m0",
+  "current_milestone": "M0",
+  "current_sprint": "S01 — Factory",
+  "completed_task": "Established the M0 development factory foundation.",
+  "next_task": "Plan M1 portal and authentication.",
+  "completed_modules": ["repository instructions", "project context", "roadmap", "backlog", "factory roles", "reusable skills", "quality gates"],
+  "test_pass_count": 1,
+  "test_fail_count": 0,
+  "blockers": [],
+  "security_violations": [],
+  "verified_checks": ["./.factory/scripts/validate_m0.sh passed: 27 required artifacts present and valid"],
+  "next_action": "Plan M1 portal and authentication."
+}

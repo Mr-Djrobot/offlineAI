@@ -1,0 +1,10 @@
+name: milestone
+steps:
+  - select_task
+  - read_minimum_context
+  - implement
+  - compile_or_lint
+  - targeted_tests
+  - security_validation
+  - verified_checkpoint
+  - update_state_and_handoff

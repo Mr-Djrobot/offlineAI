@@ -1,0 +1,12 @@
+{
+  "project": "AegisQA",
+  "milestone": "M0",
+  "items": [
+    {"id":"M0-001","title":"Create repository operating instructions","status":"done","priority":"P0"},
+    {"id":"M0-002","title":"Create durable project context and roadmap","status":"done","priority":"P0"},
+    {"id":"M0-003","title":"Create reusable development roles and skills","status":"done","priority":"P0"},
+    {"id":"M0-004","title":"Create deterministic M0 validation","status":"done","priority":"P0"},
+    {"id":"M0-005","title":"Create Git recovery checkpoint","status":"done","priority":"P0"},
+    {"id":"M1-001","title":"Define portal and authentication foundation","status":"next","priority":"P0"}
+  ]
+}
