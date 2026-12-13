@@ -52,7 +52,7 @@ def launch():
             c.execute(db.workspace.insert().values(project=pid, data=data, revision=1))
             db.audit(c, "demo", "pilot.created")
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
+        sock.bind(("127.0.0.1", int(os.getenv("AEGIS_PORT", "60638"))))
         sock.listen()
         print(f"http://localhost:{sock.getsockname()[1]}", flush=True)
         uvicorn.Server(uvicorn.Config(main.app, access_log=False)).run(sockets=[sock])

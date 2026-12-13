@@ -31,3 +31,27 @@ After building, make Playwright available to Node in the repository root (tested
 Import synthetic UTF-8 TXT or Markdown, one requirement per line. Local search ranks up to five records by shared terms and optional local semantic similarity. Optional AEGIS_MODEL selects a preinstalled model on local Ollama port 11434. Use only offline models with egress blocked. Model responses are advisory. Drafts use fixed rules. The transfer sample supports automated numeric checks, other text gets editable manual templates.
 
 The run button reserves a job and compiles the reviewed template against execution/transfer.html. See RUNTIME.md for the Selenium, Celery and Appium profiles. Use a dedicated synthetic device and release the session when done. Reports include project content and evidence. Keep them local.
+
+## Windows pilot launcher
+
+After cloning, install Python 3.12+, Node 24 and pnpm 11, then build the frontend once:
+
+```powershell
+python -m pip install -r requirements.lock
+pnpm --dir frontend install --frozen-lockfile --ignore-scripts
+pnpm --dir frontend run build
+```
+
+Double-click [Start-AegisQA.cmd](Start-AegisQA.cmd), or run `python Start-AegisQA.py`.
+It creates the local `.pilot` database and audit key, then opens
+`http://localhost:60638/#project-1`. The first launch prints a demo password for
+the `demo` editor account. Keep that password private. If the optional local
+llama.cpp executable and model are present under `.pilot/llama` and `.models`,
+the launcher enables local inference automatically. Without them, the portal
+still runs with deterministic rules and keyword retrieval.
+
+The pilot uses synthetic banking data and a bundled transfer fixture. It is a
+local evaluation build. Do not connect it to customer systems or production
+credentials. `.pilot`, model files, databases, audit keys, logs and generated
+evidence are ignored by Git. Private AegisQA DOCX files belong in Downloads and
+must never be copied into this repository.
