@@ -1,4 +1,5 @@
 import java.io.File;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import org.openqa.selenium.By;
@@ -9,19 +10,29 @@ import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.json.Json;
 
 class TransferTest {
-  public static void main(String[] args) {
+  static void frame(EdgeDriver driver, String action) throws Exception {
+    String file=System.getenv("AEGIS_FRAME");
+    if(file==null) return;
+    Files.writeString(Path.of(file),new Json().toJson(Map.of("action",action,"image",driver.getScreenshotAs(OutputType.BASE64))));
+    Thread.sleep(1300);
+  }
+  public static void main(String[] args) throws Exception {
     var service = new EdgeDriverService.Builder()
       .usingDriverExecutable(new File(System.getenv("AEGIS_EDGE_DRIVER"))).usingAnyFreePort().build();
     var options = new EdgeOptions();
-    options.addArguments("--headless=new","--disable-background-networking","--disable-sync",
+    if(!"1".equals(System.getenv("AEGIS_HEADED"))) options.addArguments("--headless=new");
+    options.addArguments("--disable-background-networking","--disable-sync",
         "--no-first-run","--window-size=760,550","--host-resolver-rules=MAP * ~NOTFOUND");
     var driver = new EdgeDriver(service,options);
     try {
       driver.get(Path.of("execution/transfer.html").toUri().toString());
+      frame(driver,"Opened the local transfer form");
       driver.findElement(By.id("amount")).sendKeys("__AMOUNT__");
+      frame(driver,"Entered INR __AMOUNT__");
       var controls = driver.findElements(By.cssSelector("__SELECTOR__"));
       if (controls.size()==1) controls.get(0).click();
       String actual = driver.findElement(By.id("result")).getText();
+      frame(driver,"Expected __EXPECTED__ / Observed "+actual);
       String button = driver.findElement(By.tagName("button")).getDomProperty("outerHTML");
       String status = controls.size()!=1 ? "Locator missing" :
                       actual.equals("__EXPECTED__") ? "Passed" : "Assertion failed";

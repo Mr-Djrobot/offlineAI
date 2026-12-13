@@ -1,11 +1,30 @@
 {
- "project":"AegisQA","version":"0.5.0-local","current_milestone":"Runtime integration",
- "current_sprint":"S05 offline runtime",
- "completed_task":"Local LLM, LangGraph, document processing, pgvector, approval-bound execution, identity and infrastructure adapters",
- "completed_modules":["M0 factory","M1 portal","Local runtime demonstration"],
- "verified_checks":["M0 validation","Python compilation","TypeScript and Vite","27 Python tests including Qwen 1.5B, Java and PGlite vector retrieval","Edge UI regression including compilation and rerun","Celery worker with emulated Valkey transport","300 in-process dashboard requests"],
- "test_pass_count":28,"test_fail_count":0,
- "blockers":["Native stack and isolation verification","Physical Appium devices","Independent security and customer acceptance"],
- "next_action":"Run private staging validation before merge",
- "next_task":"Validate deployment and recovery with an independent reviewer"
+  "project": "AegisQA",
+  "version": "0.6.0-local",
+  "current_milestone": "Workflow evaluation",
+  "current_sprint": "S06 workflow evaluation",
+  "completed_task": "Editable banking workflow graph, published versions, scheduling, approval-bound live browser evidence, synthetic data and HTTP mock",
+  "completed_modules": [
+    "M0 factory",
+    "M1 portal",
+    "Local runtime demonstration",
+    "Workflow studio local pilot"
+  ],
+  "verified_checks": [
+    "M0 structure",
+    "Python compilation and Ruff fatal checks",
+    "TypeScript and Vite build",
+    "33 Python tests including Qwen risk advice, PGlite vector retrieval, scheduling and approval expiry",
+    "Edge smoke with 13 roles, live browser step, HTTP mapping, release hold and data approval",
+    "Persistent pilot draft reloaded with 16 steps and desktop switch enabled"
+  ],
+  "test_pass_count": 34,
+  "test_fail_count": 0,
+  "blockers": [
+    "Native stack and isolation verification",
+    "Physical Appium devices",
+    "Independent security and customer acceptance"
+  ],
+  "next_action": "Evaluate the saved workflow on the local synthetic banking fixture",
+  "next_task": "Validate deployment and recovery with an independent reviewer"
 }

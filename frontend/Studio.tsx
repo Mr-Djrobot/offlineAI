@@ -11,7 +11,6 @@ import {
   RefreshCw,
   LockKeyhole,
   Workflow,
-  SlidersHorizontal,
   Database,
   Braces,
   FileCheck2,
@@ -144,9 +143,7 @@ export function Studio({
   pending,
   req,
 }: Props) {
-  const [goal, write] = useState(""),
-    [count, setCount] = useState(25),
-    [seed, setSeed] = useState(17);
+  const [goal, write] = useState("");
   const [text, edit] = useState(""),
     [provider, select] = useState("Jira"),
     [spec, contract] = useState(state.spec || "");
@@ -307,86 +304,6 @@ export function Studio({
           </div>
         </div>
       </>
-    );
-  if (page === 7)
-    return (
-      <section>
-        <h2>
-          Transfer dataset <SlidersHorizontal />
-        </h2>
-        <p>
-          Synthetic INR transactions with invalid, missing and boundary amounts.
-          The same seed reproduces the same rows.
-        </p>
-        <form
-          className="actions"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void act("dataset", 0, { count, seed });
-          }}
-        >
-          <label>
-            Rows
-            <input
-              type="number"
-              min={1}
-              max={1000}
-              required
-              value={count}
-              onChange={(e) => setCount(+e.target.value)}
-            />
-          </label>
-          <label>
-            Seed
-            <input
-              type="number"
-              min={0}
-              max={999999}
-              required
-              value={seed}
-              onChange={(e) => setSeed(+e.target.value)}
-            />
-          </label>
-          <button>Generate data</button>
-        </form>
-        {dataset && (
-          <>
-            <article>
-              Seed {dataset.seed} · {dataset.accepted} accepted ·{" "}
-              {dataset.rows.length - dataset.accepted} rejected
-              <button
-                className="light"
-                onClick={() => json(dataset, "synthetic-transfers")}
-              >
-                <Download size={16} />
-                JSON
-              </button>
-            </article>
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Account</th>
-                    <th>Customer</th>
-                    <th>Amount</th>
-                    <th>Expected</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dataset.rows.map((r) => (
-                    <tr key={r.account}>
-                      <td>{r.account}</td>
-                      <td>{r.customer}</td>
-                      <td>{r.amount ?? "Missing"}</td>
-                      <td>{r.expected}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
     );
   if (page === 8)
     return (

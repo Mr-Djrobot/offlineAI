@@ -3,6 +3,12 @@
   "milestone": "M14 local evaluation",
   "items": [
     {
+      "status": "open",
+      "id": "UX-002",
+      "title": "Independent reviewers, approved application adapters, multi-case execution, isolated mock hosting and durable distributed recovery",
+      "priority": "review"
+    },
+    {
       "id": "M0-001",
       "title": "Create repository operating instructions",
       "status": "done",

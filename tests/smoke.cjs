@@ -7,6 +7,11 @@ const assert = require("node:assert/strict");
 
 async function smoke() {
   const password = randomBytes(20).toString("hex");
+  const fs = require("node:fs"),
+    path = require("node:path");
+  const scratch = fs.mkdtempSync(
+    path.join(require("node:os").tmpdir(), "aegis-smoke-"),
+  );
   const server = spawn(
     process.env.PYTHON || "python",
     [
@@ -15,9 +20,7 @@ async function smoke() {
       `
 import os, socket, uvicorn
 from backend import main, db
-from sqlalchemy.pool import StaticPool
-main.engine = db.sa.create_engine("sqlite://", poolclass=StaticPool,
-                                   connect_args={"check_same_thread": False})
+main.engine = db.database()
 db.migrate(main.engine)
 db.create_user(main.engine, "demo", "editor", os.environ["DEMO_PASSWORD"])
 sock = socket.socket()
@@ -30,7 +33,8 @@ uvicorn.Server(uvicorn.Config(main.app, access_log=False)).run(sockets=[sock])
     {
       env: {
         ...process.env,
-        DATABASE_URL: "sqlite://",
+        DATABASE_URL:
+          "sqlite:///" + path.join(scratch, "smoke.db").replaceAll("\\\\", "/"),
         DEMO_PASSWORD: password,
         AEGIS_AUDIT_KEY: randomBytes(32).toString("hex"),
       },
@@ -48,6 +52,11 @@ uvicorn.Server(uvicorn.Config(main.app, access_log=False)).run(sockets=[sock])
     const origin = "http://127.0.0.1:" + Number(data.toString().trim());
     browser = await chromium.launch({ channel: "msedge" });
     const page = await browser.newPage();
+    page.on("pageerror", (e) => console.error(e.message));
+    page.on("response", async (r) => {
+      if (r.status() >= 400 && r.url().includes("pipelines"))
+        console.error(await r.text());
+    });
     const external = [];
     await page.route("**/*", (route) => {
       if (new URL(route.request().url()).origin === origin)
@@ -64,9 +73,15 @@ uvicorn.Server(uvicorn.Config(main.app, access_log=False)).run(sockets=[sock])
     await page.getByText("Savings", { exact: true }).waitFor();
     await page.reload();
     await page.getByText("Savings", { exact: true }).waitFor();
-    const click = (name) =>
-      page.getByRole("button", { name, exact: true }).first().click();
+    const click = (name) => (
+      console.log(name),
+      page.getByRole("button", { name, exact: true }).first().click()
+    );
     await click("Open workspace →");
+    await page.locator(".tile").first().waitFor();
+    if (process.env.SCREEN_DIR)
+      await page.screenshot({ path: process.env.SCREEN_DIR + "/workflow.png" });
+    await click("Requirements");
     await click("Load transfer example");
     await click("Design cases");
     await click("Agent desk");
@@ -99,6 +114,55 @@ uvicorn.Server(uvicorn.Config(main.app, access_log=False)).run(sockets=[sock])
     await click("Approve locator change");
     await click("Approve & run locally");
     await page.getByText(/#2 · T1 · Passed/).waitFor();
+    await click("Workflows");
+    await page.getByRole("button", { name: "Validate", exact: true }).waitFor();
+    if (process.env.SCREEN_DIR)
+      await page.screenshot({ path: process.env.SCREEN_DIR + "/workflow.png" });
+    await click("Validate");
+    await page.getByText(/8 steps checked/).waitFor();
+    page.once("dialog", (d) => d.accept());
+    await page
+      .getByLabel("Workflow library")
+      .selectOption({ label: "All agents · Banking assurance" });
+    await click("List");
+    await page.locator(".builder .panel button").nth(15).waitFor();
+    await click("Canvas");
+    await click("Validate");
+    await page.getByText(/16 steps checked/).waitFor();
+    await click("Publish");
+    await click("Run");
+    await page
+      .getByLabel("Review comment")
+      .fill("Reviewed local transfer assertion");
+    await click("Approve and continue");
+    await page.locator(".feed:has-text('running') img").waitFor();
+    if (process.env.SCREEN_DIR)
+      await page.screenshot({ path: process.env.SCREEN_DIR + "/running.png" });
+    await page
+      .locator("h3")
+      .getByText("Succeeded", { exact: true })
+      .or(page.locator("h3").filter({ hasText: "Succeeded" }))
+      .first()
+      .waitFor();
+    await page.getByText(/Release recommendation · Hold/).waitFor();
+    await click("API studio");
+    await click("Save mapping");
+    await click("Start mock");
+    await click("Send request");
+    await page
+      .getByText(/HTTP 200/)
+      .first()
+      .waitFor();
+    await click("Stop mock");
+    await click("Test data");
+    await page.getByLabel("Product").selectOption("KYC");
+    await click("Generate batch");
+    await page.getByText(/KYC · Seed/).waitFor();
+    await click("Approve batch for export");
+    await page
+      .getByText(/Approved v1/)
+      .first()
+      .waitFor();
     await page.setViewportSize({ width: 390, height: 800 });
     assert(
       await page.evaluate(
@@ -110,7 +174,12 @@ uvicorn.Server(uvicorn.Config(main.app, access_log=False)).run(sockets=[sock])
     assert.deepEqual(external, []);
     console.log("Browser smoke passed");
   } finally {
-    server.kill();
+    if (server.exitCode === null) {
+      const done = once(server, "exit");
+      server.kill();
+      await done;
+    }
+    fs.rmSync(scratch, { recursive: true, force: true });
     await browser?.close();
   }
 }

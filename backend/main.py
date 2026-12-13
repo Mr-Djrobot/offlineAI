@@ -39,7 +39,17 @@ async def lifespan(app):
     if len(os.getenv("AEGIS_AUDIT_KEY", "")) < 32:
         raise RuntimeError("Set AEGIS_AUDIT_KEY before starting the portal")
     migrate(engine)
-    yield
+    import threading
+    from .pipelines import scheduler
+
+    stop = threading.Event()
+    timer = threading.Thread(target=scheduler, args=(engine, stop), daemon=True)
+    timer.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        timer.join(timeout=2)
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

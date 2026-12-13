@@ -23,7 +23,11 @@ pnpm --dir frontend run build
 node tests/smoke.cjs
 ```
 
-The smoke test needs Microsoft Edge and Playwright available to Node via local installation or NODE_PATH. It uses disposable in-memory data. Python tests check schema re-entry, persistence, isolation, lockout, session expiry and revocation, request guards and offline operation. Record human review before merging.
+The smoke test needs Microsoft Edge and Playwright available to Node via local installation or NODE_PATH. It uses a disposable SQLite database with separate worker connections. Python tests check schema re-entry, persistence, isolation, lockout, session expiry and revocation, request guards and offline operation. Record human review before merging.
+
+## Workflow checks
+
+Run the same commands with the local runtime enabled. The extended Edge test checks the daily template and executes the full banking template after source review. Require a screenshot while the job is running, an explicit release recommendation, an authenticated HTTP mock exchange and synthetic batch approval. Use TEST_LLM=1 for the local risk review and TEST_PG_URL for vector retrieval. Review the single-user limitations in WORKFLOW.md.
 
 ## Agent evaluation
 

@@ -16,6 +16,7 @@ import sqlalchemy as sa
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
+from . import banking as bank
 from . import connectors, devices, encoder, inference, jobs, knowledge, studio
 from .db import audit, projects, workspace
 
@@ -31,6 +32,9 @@ A receipt must display the transfer reference."""
 
 
 class Command(BaseModel):
+    banking: bank.Dataset | None = None
+    stub: bank.Stub | None = None
+    headed: bool = False
     language: str = "Playwright"
     digest: str = Field(default="", max_length=64)
     document: str = Field(default="", max_length=5600000)
@@ -132,7 +136,7 @@ def ingest(data, body):
     require(len(rows) > before, "These requirements already exist.", 409)
 
 
-def design(data):
+def design(data, policy="auto", instruction=""):
     cases = data["cases"]
     before = len(cases)
     remaining = 3
@@ -166,10 +170,15 @@ def design(data):
         else:
             specs = [(kind, None, text) for kind in kinds]
         proposal = {}
-        if inference.enabled() and specs[0][1] is None and remaining:
+        if (
+            policy != "rules"
+            and inference.enabled()
+            and specs[0][1] is None
+            and remaining
+        ):
             remaining -= 1
             try:
-                proposal = inference.propose(text)
+                proposal = inference.propose(text, instruction)
             except (
                 httpx.HTTPError,
                 KeyError,
@@ -229,7 +238,7 @@ def scripts(case):
     }
 
 
-def execute(data, case, actor):
+def execute(data, case, actor, progress=None):
     require(
         case["approved"] and case["amount"] is not None,
         "Approve an executable case first.",
@@ -310,16 +319,44 @@ def execute(data, case, actor):
                 capture_output=True,
                 timeout=30,
             )
-            out = subprocess.run(
-                run_args,
-                cwd=root,
-                env=environment,
-                timeout=40,
-                capture_output=True,
-                text=True,
-            )
-            evidence = json.loads(out.stdout)
-            if out.returncode != int(evidence["status"] != "Passed"):
+            frame = Path(scratch) / "frame.json"
+            if progress:
+                environment["AEGIS_FRAME"] = str(frame)
+                environment["AEGIS_HEADED"] = (
+                    "1"
+                    if case.get("headed") and os.getenv("AEGIS_DESKTOP") == "1"
+                    else "0"
+                )
+            with (Path(scratch) / "result").open("w+b") as result:
+                proc = subprocess.Popen(
+                    run_args,
+                    cwd=root,
+                    env=environment,
+                    stdout=result,
+                    stderr=subprocess.DEVNULL,
+                )
+                deadline = time.monotonic() + 45
+                last = None
+                try:
+                    while proc.poll() is None:
+                        if time.monotonic() > deadline:
+                            raise ValueError("Browser timeout")
+                        time.sleep(0.15)
+                        if progress and frame.exists():
+                            try:
+                                current = json.loads(frame.read_bytes())
+                            except (OSError, ValueError):
+                                continue
+                            if current != last:
+                                progress(current)
+                                last = current
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+                        proc.wait()
+                result.seek(0)
+                evidence = json.load(result)
+            if proc.returncode != int(evidence["status"] != "Passed"):
                 raise ValueError("Unexpected worker exit")
     except (OSError, subprocess.SubprocessError, ValueError):
         raise HTTPException(
@@ -363,6 +400,11 @@ def mobile(actor):
 
 
 def register(app, current, get_engine):
+    from . import pipelines
+
+    pipelines.register(app, current, get_engine)
+    bank.register(app, current, get_engine)
+
     @app.api_route("/api/v1/projects/{pid}/work/{action}", methods=["GET", "POST"])
     def work(pid: int, action: str, request: Request, body: Command | None = None):
         engine = get_engine()
@@ -395,15 +437,23 @@ def register(app, current, get_engine):
 
         if action == "job":
             with engine.connect() as conn:
-                status = conn.scalar(
-                    sa.select(jobs.jobs.c.status).where(
+                item = conn.execute(
+                    sa.select(
+                        jobs.jobs.c.status, jobs.jobs.c.evidence, jobs.jobs.c.created
+                    ).where(
                         jobs.jobs.c.project == pid,
                         jobs.jobs.c.actor == user.name,
                         jobs.jobs.c.id == request.query_params.get("id"),
                     )
-                )
-                require(status, "Unknown job.", 404)
-                return {"status": status}
+                ).first()
+                require(item, "Unknown job.", 404)
+                evidence = item.evidence or {}
+                return {
+                    "status": item.status,
+                    "created": item.created,
+                    "image": evidence.get("image"),
+                    "action": evidence.get("action") or evidence.get("status"),
+                }
         if action == "state":
             for case in data["cases"]:
                 if case["approved"] and case["amount"] is not None:
@@ -411,6 +461,7 @@ def register(app, current, get_engine):
             return {
                 **data,
                 "revision": rev,
+                "desktop": os.getenv("AEGIS_DESKTOP") == "1",
                 "inventory": devices.status(user.name),
                 "selenium": all(
                     os.getenv(k)
@@ -475,7 +526,28 @@ def register(app, current, get_engine):
                     dict(record, id=len(data["requirements"]) + 1)
                 )
         elif action == "dataset":
-            data["dataset"] = studio.dataset(body.seed, body.count)
+            data["dataset"] = (
+                bank.generate(body.banking)
+                if body.banking
+                else studio.dataset(body.seed, body.count)
+            )
+        elif action == "approve-data":
+            record = data.get("dataset")
+            require(
+                record and not record.get("approved"), "Select an unapproved dataset."
+            )
+            versions = data.setdefault("datasets", [])
+            require(len(versions) < 30, "Dataset version limit reached.")
+            record.update(
+                approved=user.name, version=len(versions) + 1, at=int(time.time())
+            )
+            versions.append(record)
+        elif action == "stub":
+            require(body.stub, "Configure a mapping.")
+            data["stub"] = {**bank.compile_stub(body.stub), "version": rev + 1}
+        elif action in ("start-mock", "stop-mock"):
+            require(data.get("stub"), "Save a mapping first.")
+            data["stub"].update(active=action == "start-mock", reviewer=user.name)
         elif action == "simulate":
             data["api"] = studio.simulate(body.text)
             data["spec"] = body.text
@@ -531,7 +603,7 @@ def register(app, current, get_engine):
                     engine,
                     pid,
                     rev,
-                    {**case, "language": body.language},
+                    {**case, "language": body.language, "headed": body.headed},
                     user.name,
                     body.digest,
                 )

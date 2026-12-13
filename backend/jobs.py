@@ -4,6 +4,7 @@ import hashlib
 import os
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import sqlalchemy as sa
 from celery import Celery
@@ -27,6 +28,7 @@ jobs = sa.Table(
 )
 
 queue = Celery("aegis", broker=os.getenv("AEGIS_BROKER", "memory://"))
+local_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="browser")
 queue.conf.update(
     task_serializer="json",
     accept_content=["json"],
@@ -85,11 +87,7 @@ def enqueue(engine, pid, rev, case, user, digest):
                 503, "Queue unavailable. Refresh and review job status."
             )
     else:
-        try:
-            perform(engine, job_id)
-        except Exception:
-            # The status endpoint exposes the durable failure without leaking worker output.
-            pass
+        local_worker.submit(perform, engine, job_id)
     return {"job": job_id}
 
 
@@ -119,7 +117,16 @@ def perform(engine, job_id):
         if sha(scripts(case)[case.get("language", "Playwright")]) != item.digest:
             raise ValueError("Template changed")
         temp = {"runs": []}
-        execute(temp, case, item.actor)
+
+        def progress(frame):
+            with engine.begin() as conn:
+                conn.execute(
+                    jobs.update()
+                    .where(jobs.c.id == job_id, jobs.c.status == "running")
+                    .values(evidence=frame)
+                )
+
+        execute(temp, case, item.actor, progress)
         evidence = {**temp["runs"][0], "job": job_id, "sha256": item.digest}
         with engine.begin() as conn:
             row = conn.execute(

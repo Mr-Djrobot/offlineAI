@@ -15,7 +15,18 @@ type Dashboard = {
 };
 
 function Portal() {
-  const [project, select] = useState(0);
+  const [project, select] = useState(() =>
+    Number(location.hash.match(/^#project-(\d+)$/)?.[1] || 0),
+  );
+  useEffect(() => {
+    history.replaceState(
+      null,
+      "",
+      location.pathname +
+        location.search +
+        (project ? "#project-" + project : ""),
+    );
+  }, [project]);
   const [user, setUser] = useState<Dashboard | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -180,3 +191,4 @@ function Portal() {
 }
 
 createRoot(document.getElementById("root")!).render(<Portal />);
+import "./workflow.css";

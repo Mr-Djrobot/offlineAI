@@ -19,6 +19,8 @@ import {
 import { Brand, Studio, Extra, Audit } from "./Studio";
 import { Workflow, Braces, Plug, Shield, ClipboardCheck } from "lucide-react";
 import "./work.css";
+import { WorkflowStudio, Live } from "./Workflow";
+import { Banks } from "./Banks";
 
 type Req = {
   id: number;
@@ -77,6 +79,7 @@ const pages = [
   "Integrations",
   "Security",
   "Pilot checks",
+  "Workflows",
 ];
 const icons = [
   Workflow,
@@ -91,6 +94,7 @@ const icons = [
   Plug,
   Shield,
   ClipboardCheck,
+  Workflow,
 ];
 const percent = (n: number, d: number) =>
   d ? Math.round((100 * n) / d) + "%" : "—";
@@ -116,7 +120,8 @@ export function Workspace({
   logout: () => void;
   expired: () => void;
 }) {
-  const [page, go] = useState(0),
+  const [jobId, setJob] = useState("");
+  const [page, go] = useState(12),
     [busy, wait] = useState(false),
     [err, error] = useState("");
   const [state, set] = useState<State>({
@@ -211,6 +216,7 @@ export function Workspace({
           v.toString(16).padStart(2, "0"),
         ).join("");
         const { job } = await api("run", { target, digest, language: lang });
+        setJob(job);
         for (let i = 0; i < 180; i++) {
           const status = (await api("job?id=" + job)).status;
           if (status === "complete") break;
@@ -234,7 +240,7 @@ export function Workspace({
         file("Manual");
         show(undefined);
       }
-      go(next);
+      if (action !== "state") go(next);
     } catch (e) {
       error(String(e));
     } finally {
@@ -409,14 +415,36 @@ export function Workspace({
         <button onClick={back}>
           <ChevronLeft /> All projects
         </button>
-        <small>QUALITY</small>
-        {pages.map((p, i) => {
+        {[12, 0, 1, 2, 7, 8, 3, 4, 5, 6, 9, 10, 11].map((i) => {
+          const p = pages[i];
           const Icon = icons[i];
           return (
             <React.Fragment key={p}>
-              {i === 7 && <small>TOOLS</small>}
-              {i === 10 && <small>GOVERNANCE</small>}
+              {(
+                {
+                  12: "PLAN",
+                  7: "AUTOMATE",
+                  3: "EXECUTE",
+                  5: "ANALYZE",
+                  9: "GOVERN",
+                } as Record<number, string>
+              )[i] && (
+                <small>
+                  {
+                    (
+                      {
+                        12: "PLAN",
+                        7: "AUTOMATE",
+                        3: "EXECUTE",
+                        5: "ANALYZE",
+                        9: "GOVERN",
+                      } as Record<number, string>
+                    )[i]
+                  }
+                </small>
+              )}
               <button
+                disabled={busy}
                 className={page === i ? "active" : ""}
                 onClick={() => navigate(i)}
               >
@@ -439,10 +467,10 @@ export function Workspace({
         <div className="crumb">
           <Database size={16} />
           {project.name} <span> / </span> {pages[page]}{" "}
-          <em className="good">● Local workspace</em>
+          <em className="good">Local pilot · Synthetic sandbox</em>
         </div>
-        <main>
-          {page !== 0 && (
+        <main className={page === 12 ? "wide" : ""}>
+          {page !== 0 && page !== 12 && (
             <div className="line">
               <h1>{pages[page]}</h1>
             </div>
@@ -461,7 +489,28 @@ export function Workspace({
                 ))}
               </div>
             )}
-            {(page === 0 || page >= 7) && (
+            {page === 12 && (
+              <WorkflowStudio
+                pid={project.id}
+                state={state}
+                refresh={() =>
+                  api("state")
+                    .then(set)
+                    .catch((e) => error(String(e)))
+                }
+                go={navigate}
+              />
+            )}
+            {(page === 7 || page === 8) && (
+              <Banks
+                page={page}
+                key={"banks" + page}
+                pid={project.id}
+                state={state}
+                act={act}
+              />
+            )}
+            {(page === 0 || (page >= 8 && page < 12)) && (
               <Studio
                 key={page}
                 page={page}
@@ -697,6 +746,7 @@ export function Workspace({
             {page === 3 && (
               <section>
                 <h2>Transfer sandbox</h2>
+                {jobId && <Live job={jobId} key={jobId} pid={project.id} />}
                 {!ready.length ? (
                   <>
                     <p>

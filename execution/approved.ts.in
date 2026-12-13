@@ -1,19 +1,33 @@
 import { chromium } from "playwright";
 import { pathToFileURL } from "node:url";
 import { strict as assert } from "node:assert";
+import { writeFileSync, renameSync } from "node:fs";
 
 async function run() {
-  const browser = await chromium.launch({channel: process.env.AEGIS_BROWSER || "msedge"});
+  const browser = await chromium.launch({channel: process.env.AEGIS_BROWSER || "msedge",headless:process.env.AEGIS_HEADED!=="1"});
   try {
-    const page = await browser.newPage({viewport:{width:680,height:400},serviceWorkers:"block"});
+    const page = await browser.newPage({viewport:{width:820,height:510},serviceWorkers:"block"});
+    async function frame(action:string) {
+      const file = process.env.AEGIS_FRAME;
+      if (!file) return;
+      const image=(await page.screenshot()).toString("base64");
+      writeFileSync(file+".next", JSON.stringify({action,image}));
+      renameSync(file+".next",file);
+      await page.waitForTimeout(1300);
+    }
     const target = pathToFileURL("execution/transfer.html").href;
     await page.route("**/*", r => r.request().url() === target ? r.continue() : r.abort());
     await page.goto(target);
+    await frame("Opened the local transfer form");
     await page.fill("#amount", "__AMOUNT__");
+    await frame("Entered INR __AMOUNT__");
     const submit = page.locator("__SELECTOR__");
     const found = await submit.count();
+    if (found===1) await submit.focus();
+    await frame(found===1?"Located the validation control":"Locator missing");
     if (found === 1) await submit.click();
     const actual = await page.innerText("#result");
+    await frame("Expected __EXPECTED__ · Observed "+(actual||"no result"));
     const button = await page.locator("button").evaluate(b => b.outerHTML);
     const image = (await page.screenshot()).toString("base64");
     const status = found !== 1 ? "Locator missing" : actual === "__EXPECTED__" ? "Passed" : "Assertion failed";

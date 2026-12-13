@@ -81,6 +81,10 @@ def migrate(engine):
         from .jobs import jobs
 
         jobs.create(conn, checkfirst=True)
+        from .pipelines import tables
+
+        for table in tables:
+            table.create(conn, checkfirst=True)
 
 
 def password_hash(password, salt):
