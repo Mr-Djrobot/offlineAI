@@ -20,8 +20,15 @@ import { Brand, Studio, Extra, Audit } from "./Studio";
 import { Workflow, Braces, Plug, Shield, ClipboardCheck } from "lucide-react";
 import "./work.css";
 
-type Req = { id: number; text: string; source: string; line: number };
+type Req = {
+  id: number;
+  text: string;
+  source: string;
+  line: number;
+  location?: string;
+};
 type Test = {
+  origin?: string;
   id: number;
   req: number;
   step: string;
@@ -34,6 +41,7 @@ type Test = {
   scripts?: Record<string, string>;
 };
 type Run = {
+  sha256?: string;
   id: number;
   case: Test;
   at: number;
@@ -45,6 +53,8 @@ type Run = {
   actor: string;
 };
 type State = Extra & {
+  selenium?: boolean;
+  inventory?: { name: string; platform: string; active: boolean }[];
   revision: number;
   requirements: Req[];
   cases: Test[];
@@ -122,6 +132,9 @@ export function Workspace({
     [source, file] = useState("Manual"),
     [query, ask] = useState(""),
     [result, show] = useState<Result>();
+  const [documentData, setDocumentData] = useState("");
+  const [device, pickDevice] = useState("");
+  const [inspection, setInspection] = useState("");
   const [pick, choose] = useState(0),
     [lang, language] = useState("Playwright"),
     [frame, display] = useState(""),
@@ -188,9 +201,35 @@ export function Workspace({
         show(await api(action, { text: query }));
         return;
       }
-      if (action !== "state") await api(action, { target, ...extra });
+      if (action === "run") {
+        const reviewed = selected.scripts![lang];
+        const bytes = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(reviewed),
+        );
+        const digest = Array.from(new Uint8Array(bytes), (v) =>
+          v.toString(16).padStart(2, "0"),
+        ).join("");
+        const { job } = await api("run", { target, digest, language: lang });
+        for (let i = 0; i < 180; i++) {
+          const status = (await api("job?id=" + job)).status;
+          if (status === "complete") break;
+          if (status === "failed" || i === 179) {
+            set(await api("state"));
+            throw Error(
+              "Job " +
+                job +
+                " is " +
+                status +
+                ". Check worker logs before retrying.",
+            );
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      } else if (action !== "state") await api(action, { target, ...extra });
       set(await api("state"));
-      if (action === "import") {
+      if (action === "import" || action === "document") {
+        setDocumentData("");
         write("");
         file("Manual");
         show(undefined);
@@ -211,7 +250,7 @@ export function Workspace({
       timer: number;
     async function poll() {
       try {
-        const data = await api("frame", {});
+        const data = await api(device ? "screen" : "frame", { source: device });
         if (!done) {
           display(data.image);
           timer = window.setTimeout(poll, 1200);
@@ -228,7 +267,7 @@ export function Workspace({
       done = true;
       clearTimeout(timer);
     };
-  }, [live, page]);
+  }, [live, page, device]);
   function navigate(i: number) {
     go(i);
     error("");
@@ -322,7 +361,7 @@ export function Workspace({
       <article key={r.id}>
         <div>
           <small>
-            R{r.id} · {r.source} · line {r.line}
+            R{r.id} · {r.source} · {r.location || "line " + r.line}
           </small>
           <div>{r.text}</div>
         </div>
@@ -353,6 +392,11 @@ export function Workspace({
             alt="Browser run evidence"
           />
           <pre>{r.button}</pre>
+          <p>
+            {r.sha256
+              ? "Compiled source SHA-256 " + r.sha256
+              : "Legacy fixture run · script shown for reference"}
+          </p>
           <pre>{r.script}</pre>
         </details>
       ))}
@@ -437,27 +481,38 @@ export function Workspace({
                 <section>
                   <h2>Import requirements</h2>
                   <p>
-                    One requirement per line · UTF-8 TXT or Markdown · 64 KB
-                    maximum
+                    PDF, DOCX, XLSX, CSV, JSON, YAML, TXT or Markdown · 4 MB ·
+                    up to 200 source chunks
                   </p>
                   <input
                     type="file"
-                    accept=".txt,.md"
+                    accept=".txt,.md,.pdf,.docx,.xlsx,.csv,.json,.yaml,.yml"
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
                       if (!f) return;
-                      if (f.size > 64000 || !/[.](md|txt)$/i.test(f.name)) {
-                        error("Choose a small text or Markdown file.");
+                      setDocumentData("");
+                      write("");
+                      if (
+                        f.size > 4194304 ||
+                        !/[.](md|txt|pdf|docx|xlsx|csv|json|ya?ml)$/i.test(
+                          f.name,
+                        )
+                      ) {
+                        error("Choose a supported file under 4 MB.");
                         return;
                       }
                       file(f.name.slice(0, 120));
-                      write(await f.text());
+                      const reader = new FileReader();
+                      reader.onload = () =>
+                        setDocumentData(String(reader.result).split(",")[1]);
+                      reader.readAsDataURL(f);
                     }}
                   />
                   <textarea
                     aria-label="Requirements"
                     value={text}
                     onChange={(e) => {
+                      setDocumentData("");
                       write(e.target.value);
                       file("Manual");
                     }}
@@ -465,8 +520,15 @@ export function Workspace({
                   />
                   <div className="actions">
                     <button
-                      disabled={!text.trim()}
-                      onClick={() => act("import", 0, { source, text })}
+                      disabled={!text.trim() && !documentData}
+                      onClick={() =>
+                        documentData
+                          ? act("document", 0, {
+                              source,
+                              document: documentData,
+                            })
+                          : act("import", 0, { source, text })
+                      }
                     >
                       Import
                     </button>
@@ -542,8 +604,8 @@ export function Workspace({
                   </button>
                 </h2>
                 <p>
-                  Rule-based drafts. Approval counts toward coverage. Manual
-                  cases need project-specific steps and expected results.
+                  Verify every model or template suggestion before approval.
+                  Manual cases need project-specific steps and expected results.
                 </p>
                 <input
                   type="search"
@@ -574,7 +636,8 @@ export function Workspace({
                       <div>
                         <small>
                           T{t.id} · R{t.req} · {t.kind} ·{" "}
-                          {t.amount === null ? "Manual" : t.selector}
+                          {t.amount === null ? "Manual" : t.selector} ·{" "}
+                          {t.origin || "Template"}
                         </small>
                         <h3>
                           {t.step} → {t.expected}
@@ -679,15 +742,17 @@ export function Workspace({
                       >
                         Download
                       </button>
-                      {lang === "Playwright" && (
+                      {(lang === "Playwright" || state.selenium) && (
                         <button onClick={() => act("run", selected.id, {}, 6)}>
                           <Play size={16} /> Approve & run locally
                         </button>
                       )}
                     </div>
                     <p>
-                      Edge runs the reviewed steps through a fixed Playwright
-                      worker on the bundled form. Selenium Java is export only.
+                      The worker verifies the approved source, compiles it and
+                      runs it on the local transfer form.{" "}
+                      {!state.selenium &&
+                        "Java execution requires a provisioned Selenium worker."}
                     </p>
                   </>
                 )}
@@ -695,15 +760,87 @@ export function Workspace({
             )}
             {page === 4 && (
               <section>
-                <h2>Appium screen viewer</h2>
-                <p>
-                  {state.device
-                    ? "Reserved session configured · local Appium"
-                    : "No device connected. Assign a local Appium session to this account to view screenshots."}
-                </p>
-                <button disabled={!state.device} onClick={() => stream(!live)}>
-                  {live ? "Stop viewing" : "View screen"}
-                </button>
+                <h2>Appium device lab</h2>
+                {state.inventory?.map((d) => (
+                  <article key={d.name}>
+                    <strong>
+                      {d.name} · {d.platform}
+                    </strong>
+                    {d.active ? (
+                      <div className="actions">
+                        <button
+                          onClick={() => {
+                            pickDevice(d.name);
+                            stream(true);
+                          }}
+                        >
+                          Watch
+                        </button>
+                        <button
+                          onClick={async () => {
+                            try {
+                              const r = await api("inspect", {
+                                source: d.name,
+                              });
+                              setInspection(
+                                d.name +
+                                  (r.passed
+                                    ? " · check passed"
+                                    : " · unexpected text"),
+                              );
+                            } catch (e) {
+                              error(String(e));
+                            }
+                          }}
+                        >
+                          Run assigned check
+                        </button>
+                        <button
+                          onClick={() => {
+                            stream(false);
+                            display("");
+                            pickDevice("");
+                            void act("release", 0, { source: d.name });
+                          }}
+                        >
+                          Release
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => act("reserve", 0, { source: d.name })}
+                      >
+                        Reserve
+                      </button>
+                    )}
+                  </article>
+                ))}
+                {inspection && <p>{inspection}</p>}
+                {!state.inventory?.length && (
+                  <>
+                    <p>
+                      {state.device
+                        ? "Reserved session configured · local Appium"
+                        : "No device connected. Assign a local Appium session to this account to view screenshots."}
+                    </p>
+                    <button
+                      disabled={!state.device}
+                      onClick={() => stream(!live)}
+                    >
+                      {live ? "Stop viewing" : "View screen"}
+                    </button>
+                  </>
+                )}
+                {device && live && (
+                  <button
+                    onClick={() => {
+                      stream(false);
+                      display("");
+                    }}
+                  >
+                    Stop viewing
+                  </button>
+                )}
                 {frame && (
                   <img
                     alt="Device frame"

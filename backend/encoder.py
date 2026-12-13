@@ -37,11 +37,15 @@ def load():
 def scores(query, texts):
     if not texts or not load():
         return [0.0] * len(texts)
+    vectors = embed([query, *texts])
+    return [float(v @ vectors[0]) for v in vectors[1:]]
+
+
+def embed(inputs):
     import numpy as np
 
     tok, model = load()
     vectors = []
-    inputs = [query, *texts]
     with lock:
         for i in range(0, len(inputs), 16):
             encoded = tok.encode_batch(inputs[i : i + 16])
@@ -59,4 +63,4 @@ def scores(query, texts):
             vectors.extend(
                 pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-9)
             )
-    return [float(v @ vectors[0]) for v in vectors[1:]]
+    return vectors

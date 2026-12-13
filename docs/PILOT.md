@@ -1,5 +1,7 @@
 # AegisQA local evaluation
 
+Historical pilot baseline. [Runtime setup](RUNTIME.md) supersedes the original routing, compiler, model and deployment instructions on the offline runtime branch.
+
 This build evaluates a bounded agent on synthetic data. The agent routes goals to a fixed set of tools. It can create drafts, run in-memory simulations and inspect results. Only an editor can authorize browser execution. No model can select a network target or approve its own output.
 
 ## Try the workflow

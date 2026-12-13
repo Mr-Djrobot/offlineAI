@@ -1,3 +1,3 @@
-# S04 local agent evaluation
+# S05 offline runtime
 
-A single goal should produce traceable, project-scoped artifacts and stop at review before any browser action. Verify the data, API, import, audit, packaging and readiness tools on synthetic inputs. Retain the M1 isolation and M2–M8 browser checks. See ROADMAP.md for open work.
+Move from the synthetic agent demonstration to executable local inference, project-scoped document retrieval, compiled automation and private deployment components. Keep generated suggestions unapproved. Record the exact worker scope, test doubles, hardware and untested controls separately.

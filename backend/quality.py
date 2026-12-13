@@ -1,9 +1,12 @@
 """Project-scoped design, retrieval and execution against an immutable local fixture."""
 
+import base64
 import json
 import os
 import re
 import subprocess
+import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -13,10 +16,11 @@ import sqlalchemy as sa
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import encoder, studio
+from . import connectors, devices, encoder, inference, jobs, knowledge, studio
 from .db import audit, projects, workspace
 
-worker = Path(__file__).resolve().parents[1] / "execution/run.cjs"
+root = Path(__file__).resolve().parents[1]
+worker = root / "execution"
 generation = threading.Lock()
 execution = threading.Lock()
 kinds = ("Functional", "Negative", "Boundary")
@@ -27,6 +31,9 @@ A receipt must display the transfer reference."""
 
 
 class Command(BaseModel):
+    language: str = "Playwright"
+    digest: str = Field(default="", max_length=64)
+    document: str = Field(default="", max_length=5600000)
     revision: int = Field(ge=0)
     text: str = Field(default="", max_length=64000)
     source: str = Field(default="Manual", max_length=120)
@@ -61,15 +68,24 @@ def retrieve(data, question):
     return [r for n, r in sorted(scored, key=lambda x: -x[0]) if n][:5]
 
 
-def answer(data, question):
+def answer(data, question, refs=None):
     require(0 < len(question.strip()) <= 500, "Enter up to 500 characters.")
-    refs = retrieve(data, question)
+    if refs is None:
+        refs = retrieve(data, question)
     model = os.getenv("AEGIS_MODEL")
     result = {
         "refs": refs,
         "answer": "",
         "mode": "MiniLM + keywords" if encoder.load() else "Local keyword search",
     }
+    if refs and inference.enabled():
+        try:
+            result.update(
+                answer=inference.grounded(question, refs), mode="Local LLM · llama.cpp"
+            )
+        except (httpx.HTTPError, KeyError, ValueError, RuntimeError, IndexError):
+            result["mode"] = "Local LLM unavailable · retrieval only"
+        return result
     if not refs or not model:
         return result
     require(generation.acquire(False), "Model busy. Try again shortly.", 429)
@@ -119,6 +135,7 @@ def ingest(data, body):
 def design(data):
     cases = data["cases"]
     before = len(cases)
+    remaining = 3
     for r in data["requirements"]:
         if any(c["req"] == r["id"] for c in cases):
             continue
@@ -148,6 +165,20 @@ def design(data):
             specs = [("Negative", int(limit[2]) + delta, "Rejected")]
         else:
             specs = [(kind, None, text) for kind in kinds]
+        proposal = {}
+        if inference.enabled() and specs[0][1] is None and remaining:
+            remaining -= 1
+            try:
+                proposal = inference.propose(text)
+            except (
+                httpx.HTTPError,
+                KeyError,
+                ValueError,
+                RuntimeError,
+                IndexError,
+                AttributeError,
+            ):
+                pass
         for kind, amount, expected in specs:
             step = (
                 f"Validate INR {amount}"
@@ -163,7 +194,8 @@ def design(data):
                     id=len(cases) + 1,
                     req=r["id"],
                     kind=kind,
-                    step=step,
+                    step=proposal.get(kind, step),
+                    origin="Local LLM" if kind in proposal else "Template",
                     amount=amount,
                     expected=expected,
                     approved=False,
@@ -176,31 +208,24 @@ def design(data):
 
 def scripts(case):
     amount, expected, selector = case["amount"], case["expected"], case["selector"]
+    require(
+        type(amount) is int
+        and 0 <= amount <= 999999999
+        and type(case["id"]) is int
+        and expected in ("Accepted", "Rejected")
+        and selector in ("#send", "#submit-transfer"),
+        "Unsupported automation parameters.",
+    )
     return {
-        "Playwright": f"""import {{ test, expect }} from '@playwright/test'
-import {{ pathToFileURL }} from 'node:url'
-test('Transfer T{case["id"]}', async ({{ page }}) => {{
-  await page.goto(pathToFileURL('execution/transfer.html').href)
-  await page.fill('#amount', '{amount}')
-  await page.click('{selector}')
-  await expect(page.locator('#result')).toHaveText('{expected}')
-}})""",
-        "Selenium": f"""import org.openqa.selenium.By;
-import org.openqa.selenium.edge.EdgeDriver;
-import java.nio.file.Path;
-
-class TransferTest {{
-  public static void main(String[] args) {{
-    var driver = new EdgeDriver();
-    try {{
-      driver.get(Path.of("execution/transfer.html").toUri().toString());
-      driver.findElement(By.id("amount")).sendKeys("{amount}");
-      driver.findElement(By.cssSelector("{selector}")).click();
-      if (!driver.findElement(By.id("result")).getText().equals("{expected}"))
-        throw new AssertionError("Expected {expected}");
-    }} finally {{ driver.quit(); }}
-  }}
-}}""",
+        key: (worker / file)
+        .read_text(encoding="utf-8")
+        .replace("__AMOUNT__", str(amount))
+        .replace("__SELECTOR__", selector)
+        .replace("__EXPECTED__", expected)
+        for key, file in {
+            "Playwright": "approved.ts.in",
+            "Selenium": "TransferTest.java.in",
+        }.items()
     }
 
 
@@ -213,22 +238,93 @@ def execute(data, case, actor):
     require(len(data["runs"]) < 100, "Local evidence limit reached.", 409)
     require(execution.acquire(False), "Browser busy.", 429)
     try:
-        out = subprocess.run(
-            [
-                "node",
-                str(worker),
-                str(case["amount"]),
-                case["expected"],
-                case["selector"],
-            ],
-            check=True,
-            timeout=35,
-            capture_output=True,
-            text=True,
-        )
-        evidence = json.loads(out.stdout)
+        # Never execute supplied code. Regenerate the exact reviewed, hash-bound template.
+        language = case.get("language", "Playwright")
+        source = scripts(case)[language]
+        environment = {
+            k: v
+            for k, v in os.environ.items()
+            if k.upper()
+            in {
+                "PATH",
+                "SYSTEMROOT",
+                "TEMP",
+                "TMP",
+                "HOME",
+                "USERPROFILE",
+                "LOCALAPPDATA",
+                "PROGRAMFILES",
+                "PROGRAMFILES(X86)",
+                "APPDATA",
+                "PLAYWRIGHT_BROWSERS_PATH",
+                "AEGIS_BROWSER",
+            }
+        }
+        with tempfile.TemporaryDirectory(
+            dir=(worker / "jobs" if (worker / "jobs").is_dir() else worker),
+            prefix="approved-",
+        ) as scratch:
+            if language == "Selenium":
+                jar = os.getenv("AEGIS_SELENIUM_JAR", "")
+                home = Path(os.getenv("JAVA_HOME", "")) / "bin"
+                environment.update(
+                    SE_OFFLINE="true",
+                    SE_AVOID_STATS="true",
+                    AEGIS_EDGE_DRIVER=os.getenv("AEGIS_EDGE_DRIVER", ""),
+                )
+                (Path(scratch) / "TransferTest.java").write_bytes(source.encode())
+                compile_args = [
+                    str(home / "javac"),
+                    "-proc:none",
+                    "-cp",
+                    jar,
+                    "TransferTest.java",
+                ]
+                run_args = [
+                    str(home / "java"),
+                    "-cp",
+                    scratch + os.pathsep + jar,
+                    "TransferTest",
+                ]
+            else:
+                path = Path(scratch) / "run.ts"
+                path.write_bytes(source.encode())
+                compile_args = [
+                    "node",
+                    str(worker / "node_modules/typescript/bin/tsc"),
+                    "run.ts",
+                    "--target",
+                    "ES2022",
+                    "--module",
+                    "commonjs",
+                    "--strict",
+                    "--skipLibCheck",
+                    "--noEmitOnError",
+                ]
+                run_args = ["node", str(path.with_suffix(".js"))]
+            subprocess.run(
+                compile_args,
+                cwd=scratch,
+                env=environment,
+                check=True,
+                capture_output=True,
+                timeout=30,
+            )
+            out = subprocess.run(
+                run_args,
+                cwd=root,
+                env=environment,
+                timeout=40,
+                capture_output=True,
+                text=True,
+            )
+            evidence = json.loads(out.stdout)
+            if out.returncode != int(evidence["status"] != "Passed"):
+                raise ValueError("Unexpected worker exit")
     except (OSError, subprocess.SubprocessError, ValueError):
-        raise HTTPException(503, "Worker unavailable. Check Node, Playwright and Edge.")
+        raise HTTPException(
+            503, "Compilation or execution failed. Check the configured worker tools."
+        )
     finally:
         execution.release()
     data["runs"].append(
@@ -237,7 +333,8 @@ def execute(data, case, actor):
             case=case.copy(),
             at=int(time.time()),
             actor=actor,
-            script=scripts(case)["Playwright"],
+            script=source,
+            language=language,
             **evidence,
         )
     )
@@ -289,11 +386,40 @@ def register(app, current, get_engine):
             else {"requirements": [], "cases": [], "runs": [], "repairs": []}
         )
         rev = row.revision if row else 0
+        previous_count = len(data["requirements"])
+
+        def ask_project(context, question):
+            return answer(
+                context, question, knowledge.ranked(engine, pid, context, question)
+            )
+
+        if action == "job":
+            with engine.connect() as conn:
+                status = conn.scalar(
+                    sa.select(jobs.jobs.c.status).where(
+                        jobs.jobs.c.project == pid,
+                        jobs.jobs.c.actor == user.name,
+                        jobs.jobs.c.id == request.query_params.get("id"),
+                    )
+                )
+                require(status, "Unknown job.", 404)
+                return {"status": status}
         if action == "state":
+            for case in data["cases"]:
+                if case["approved"] and case["amount"] is not None:
+                    case["scripts"] = scripts(case)
             return {
                 **data,
                 "revision": rev,
-                "model": os.getenv("AEGIS_MODEL"),
+                "inventory": devices.status(user.name),
+                "selenium": all(
+                    os.getenv(k)
+                    for k in ("JAVA_HOME", "AEGIS_SELENIUM_JAR", "AEGIS_EDGE_DRIVER")
+                ),
+                "snapshots": list(connectors.snapshots(user.name, pid)),
+                "model": "llama.cpp"
+                if inference.enabled()
+                else os.getenv("AEGIS_MODEL"),
                 "semantic": bool(encoder.load()),
                 "device": bool(
                     os.getenv("AEGIS_APPIUM_SESSION")
@@ -305,25 +431,66 @@ def register(app, current, get_engine):
                 return studio.verify_audit(conn, user.name)
         require(request.method == "POST" and body, "POST required.", 405)
         if action == "ask":
-            return answer(data, body.text)
+            return ask_project(data, body.text)
         require(user.role == "editor", "Editor required.", 403)
         if action == "frame":
             return mobile(user.name)
+        if action in {"reserve", "screen", "inspect", "release"}:
+            return devices.command(engine, user.name, pid, action, body.source)
         require(body.revision == rev, "Project changed. Reload before continuing.", 409)
         if action == "mission":
-            studio.orchestrate(data, body.text, design, answer)
+            studio.orchestrate(data, body.text, design, ask_project)
+        elif action == "document":
+            try:
+                raw = base64.b64decode(body.document, validate=True)
+                parsed = subprocess.run(
+                    [sys.executable, "-m", "backend.documents", body.source],
+                    input=raw,
+                    timeout=18,
+                    check=True,
+                    capture_output=True,
+                    env={
+                        k: v
+                        for k, v in os.environ.items()
+                        if k.upper()
+                        in {"PATH", "PYTHONPATH", "SYSTEMROOT", "TEMP", "TMP"}
+                    },
+                )
+                rows = json.loads(parsed.stdout)
+            except (ValueError, subprocess.SubprocessError, OSError):
+                raise HTTPException(
+                    422,
+                    "Unreadable, unsupported or oversized file. Supply up to 200 text chunks.",
+                )
+            require(
+                not any(
+                    r.get("sha256") == rows[0]["sha256"] for r in data["requirements"]
+                ),
+                "Already imported.",
+                409,
+            )
+            require(previous_count + len(rows) <= 200, "Project limit is 200 chunks.")
+            for record in rows:
+                data["requirements"].append(
+                    dict(record, id=len(data["requirements"]) + 1)
+                )
         elif action == "dataset":
             data["dataset"] = studio.dataset(body.seed, body.count)
         elif action == "simulate":
             data["api"] = studio.simulate(body.text)
             data["spec"] = body.text
-        elif action == "connect":
+        elif action in ("connect", "sync"):
+            content = (
+                connectors.read(user.name, pid, body.source)
+                if action == "sync"
+                else body.text
+            )
             ingest(
                 data,
                 Command(
                     revision=rev,
                     source=body.source,
-                    text=studio.convert(body.source, body.text),
+                    text=studio.convert(body.source, content),
                 ),
             )
             design(data)
@@ -358,7 +525,16 @@ def register(app, current, get_engine):
                 )
                 case["selector"] = "#send"
             elif action == "run":
-                execute(data, case, user.name)
+                require(len(data["runs"]) < 100, "Local evidence limit reached.", 409)
+                require(body.language in ("Playwright", "Selenium"), "Invalid language")
+                return jobs.enqueue(
+                    engine,
+                    pid,
+                    rev,
+                    {**case, "language": body.language},
+                    user.name,
+                    body.digest,
+                )
             elif action == "repair":
                 last = next(
                     (
@@ -399,5 +575,6 @@ def register(app, current, get_engine):
                     conn.execute(workspace.insert().values(project=pid, **values))
                 except sa.exc.IntegrityError:
                     raise HTTPException(409, "Project changed. Reload.")
+            knowledge.index(conn, pid, data["requirements"][previous_count:])
             audit(conn, user.name, f"project.{pid}.{action}.{body.target}.v{rev + 1}")
         return {"revision": rev + 1}

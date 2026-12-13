@@ -29,6 +29,8 @@ type Audit = {
   recent: { id: number; at: number; action: string }[];
 };
 export type Extra = {
+  snapshots?: string[];
+  model?: string | null;
   semantic?: boolean;
   missions?: Mission[];
   dataset?: {
@@ -160,9 +162,11 @@ export function Studio({
           <Mesh />
           <div className="eyebrow">
             <span className="pulse" />
-            {state.semantic
-              ? "MiniLM · Local inference"
-              : "Local workflow engine"}
+            {state.model
+              ? state.model + " · LangGraph"
+              : state.semantic
+                ? "MiniLM · Local inference"
+                : "Local workflow engine"}
           </div>
           <h1>What should we test?</h1>
           <form
@@ -440,8 +444,8 @@ export function Studio({
       <section>
         <h2>Import an offline export</h2>
         <p>
-          Bring in Jira issues, Xray cases or Confluence page text. New records
-          are linked to their source and sent to test design.
+          Import issue exports, Confluence text or failed Jenkins JUnit checks.
+          New records are linked to their source and sent to test design.
         </p>
         <select
           value={provider}
@@ -450,14 +454,24 @@ export function Studio({
             edit("");
           }}
         >
-          {["Jira", "Xray", "Confluence"].map((p) => (
-            <option key={p}>{p}</option>
-          ))}
+          {["Jira", "Xray", "Confluence", "GitLab", "Bitbucket", "Jenkins"].map(
+            (p) => (
+              <option key={p}>{p}</option>
+            ),
+          )}
         </select>
         <input
           key={provider}
           type="file"
-          accept={provider === "Confluence" ? ".html,.txt" : ".csv"}
+          accept={
+            provider === "Confluence"
+              ? ".html,.txt"
+              : provider === "Jenkins"
+                ? ".xml"
+                : ["Bitbucket", "GitLab"].includes(provider)
+                  ? ".json"
+                  : ".csv"
+          }
           onChange={async (e) => {
             const f = e.target.files?.[0];
             if (f) edit(f.size <= 64000 ? await f.text() : "");
@@ -470,7 +484,11 @@ export function Studio({
           placeholder={
             provider === "Confluence"
               ? "<p>Transfer receipts need a reference.</p>"
-              : "Issue key,Summary\nBANK-42,Show a transfer receipt"
+              : provider === "Jenkins"
+                ? "JUnit XML"
+                : ["Bitbucket", "GitLab"].includes(provider)
+                  ? "Issue list JSON"
+                  : "Issue key,Summary\nBANK-42,Show a transfer receipt"
           }
         />
         <button
@@ -479,6 +497,14 @@ export function Studio({
         >
           Import and design
         </button>
+        {state.snapshots?.includes(provider) && (
+          <button
+            className="light"
+            onClick={() => act("sync", 0, { source: provider }, 1)}
+          >
+            Sync assigned export
+          </button>
+        )}
       </section>
     );
   if (page === 10)

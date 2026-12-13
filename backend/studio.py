@@ -16,7 +16,7 @@ import httpx
 import sqlalchemy as sa
 from fastapi import HTTPException
 
-from . import encoder
+from . import encoder, inference
 from .db import events
 
 
@@ -196,6 +196,10 @@ def convert(source, text):
                 lines.append(" ".join(f"{key} | {title}".split()))
         except csv.Error:
             raise HTTPException(422, "Invalid CSV export.")
+    elif source in ("GitLab", "Bitbucket", "Jenkins"):
+        from .connectors import parse
+
+        lines = parse(source, text)
     elif source == "Confluence":
         parser = PageText()
         parser.feed(text)
@@ -304,85 +308,153 @@ def plan(goal):
 
 def orchestrate(data, goal, design, answer):
     check(0 < len(goal.strip()) <= 500, "Describe a goal in up to 500 characters.")
-    tasks = plan(goal)
+    # Only named tools are reachable. Approval, execution and repair are separate API actions.
+    from langgraph.graph import END, START, StateGraph
+    from langsmith import tracing_context
+
+    graph = StateGraph(dict)
+    tasks = []
     steps = []
-    stated = re.sub(
-        r"^(?:test|verify|validate|design tests for|create test cases for)\s+(?:that\s+)?",
-        "",
-        goal.strip(),
-        flags=re.I,
-    )
-    if re.search(
-        r"\b(must|shall|should|requires?)\b", stated, re.I
-    ) and not goal.rstrip().endswith("?"):
-        rows = data["requirements"]
-        if not any(row["text"] == stated for row in rows):
-            check(len(rows) < 200, "Project already contains 200 requirements.")
-            rows.append(
-                dict(id=len(rows) + 1, text=stated, source="Agent goal", line=1)
+    initial = [(t["id"], t["approved"], t["expected"]) for t in data["cases"]]
+    runs = len(data["runs"])
+
+    def analyze(state):
+        nonlocal tasks
+        tasks = plan(goal)
+        stated = re.sub(
+            r"^(?:test|verify|validate|design tests for|create test cases for)\s+(?:that\s+)?",
+            "",
+            goal.strip(),
+            flags=re.I,
+        )
+        if re.search(
+            r"\b(must|shall|should|requires?)\b", stated, re.I
+        ) and not goal.rstrip().endswith("?"):
+            rows = data["requirements"]
+            if not any(row["text"] == stated for row in rows):
+                check(len(rows) < 200, "Project already contains 200 requirements.")
+                rows.append(
+                    dict(id=len(rows) + 1, text=stated, source="Agent goal", line=1)
+                )
+                steps.append(["Requirement", f"R{len(rows)} · {stated}", 1])
+            if "design" not in tasks:
+                tasks.insert(0, "design")
+        if goal.rstrip().endswith("?"):
+            tasks = ["pilot"]
+
+        return {"tasks": tasks}
+
+    def test_design(state):
+        if "design" in tasks:
+            existing = {c["req"] for c in data["cases"]}
+            before = len(data["cases"])
+            if any(r["id"] not in existing for r in data["requirements"]):
+                design(data)
+            steps.append(
+                [
+                    "Test design",
+                    f"{len(data['cases']) - before} new drafts · {len(data['requirements'])} source records",
+                    2,
+                ]
             )
-            steps.append(["Requirement", f"R{len(rows)} · {stated}", 1])
-        if "design" not in tasks:
-            tasks.insert(0, "design")
-    if goal.rstrip().endswith("?"):
-        tasks = ["pilot"]
-    if "design" in tasks:
-        existing = {c["req"] for c in data["cases"]}
-        before = len(data["cases"])
-        if any(r["id"] not in existing for r in data["requirements"]):
-            design(data)
+        return state
+
+    def synthetic_data(state):
+        if "data" in tasks:
+            count = re.search(r"\b(\d+)\s+(?:rows|customers|records)", goal.lower())
+            if not data.get("dataset") or count or len(tasks) == 1:
+                data["dataset"] = dataset(17, int(count[1]) if count else 25)
+            steps.append(
+                [
+                    "Synthetic data",
+                    f"{len(data['dataset']['rows'])} records · seed {data['dataset']['seed']}",
+                    7,
+                ]
+            )
+        return state
+
+    def simulate_api(state):
+        if "api" in tasks:
+            data["api"] = simulate(data.get("spec", ""))
+            steps.append(
+                [
+                    "API simulation",
+                    f"{sum(r['ok'] for r in data['api'])} of {len(data['api'])} local checks passed",
+                    8,
+                ]
+            )
+        return state
+
+    def assess(state):
+        data["pilot"] = pilot(data)
+        checks = data["pilot"]["checks"]
         steps.append(
             [
-                "Test design",
-                f"{len(data['cases']) - before} new drafts · {len(data['requirements'])} source records",
-                2,
+                "Readiness",
+                f"{sum(bool(v) for _, v in checks)} of {len(checks)} checks passed",
+                11,
             ]
         )
-    if "data" in tasks:
-        count = re.search(r"\b(\d+)\s+(?:rows|customers|records)", goal.lower())
-        if not data.get("dataset") or count or len(tasks) == 1:
-            data["dataset"] = dataset(17, int(count[1]) if count else 25)
-        steps.append(
-            [
-                "Synthetic data",
-                f"{len(data['dataset']['rows'])} records · seed {data['dataset']['seed']}",
-                7,
-            ]
+        pending = sum(not t["approved"] for t in data["cases"])
+        if not data["requirements"]:
+            steps.append(["Next step", "Import a requirement to start design.", 1])
+        elif pending:
+            steps.append(["Human review", f"{pending} drafts need your approval.", 2])
+        else:
+            steps.append(["Next step", "Inspect approved scripts before execution.", 3])
+        return state
+
+    def recommend(state):
+        advice = (
+            answer(data, goal)
+            if inference.enabled()
+            or os.getenv("AEGIS_MODEL")
+            or goal.rstrip().endswith("?")
+            else None
         )
-    if "api" in tasks:
-        data["api"] = simulate(data.get("spec", ""))
-        steps.append(
-            [
-                "API simulation",
-                f"{sum(r['ok'] for r in data['api'])} of {len(data['api'])} local checks passed",
-                8,
-            ]
-        )
-    data["pilot"] = pilot(data)
-    checks = data["pilot"]["checks"]
-    steps.append(
-        [
-            "Readiness",
-            f"{sum(bool(v) for _, v in checks)} of {len(checks)} checks passed",
-            11,
+        if advice and not advice["answer"]:
+            advice["answer"] = (
+                " ".join(f"R{r['id']} · {r['text']}" for r in advice["refs"][:2])
+                or "No matching project evidence."
+            )
+        return {**state, "advice": advice}
+
+    def guard(state):
+        unchanged = [
+            (t["id"], t["approved"], t["expected"])
+            for t in data["cases"][: len(initial)]
         ]
-    )
-    pending = sum(not t["approved"] for t in data["cases"])
-    if not data["requirements"]:
-        steps.append(["Next step", "Import a requirement to start design.", 1])
-    elif pending:
-        steps.append(["Human review", f"{pending} drafts need your approval.", 2])
-    else:
-        steps.append(["Next step", "Inspect approved scripts before execution.", 3])
-    advice = (
-        answer(data, goal)
-        if os.getenv("AEGIS_MODEL") or goal.rstrip().endswith("?")
-        else None
-    )
-    if advice and not advice["answer"]:
-        advice["answer"] = (
-            " ".join(f"R{r['id']} · {r['text']}" for r in advice["refs"][:2])
-            or "No matching project evidence."
+        check(
+            initial == unchanged
+            and len(data["runs"]) == runs
+            and not any(t["approved"] for t in data["cases"][len(initial) :]),
+            "Approval boundary violated.",
         )
-    mission = dict(goal=goal, at=int(time.time()), steps=steps, advice=advice)
+        return state
+
+    previous = START
+    nodes = [
+        analyze,
+        test_design,
+        synthetic_data,
+        simulate_api,
+        assess,
+        recommend,
+        guard,
+    ]
+    for node in nodes:
+        graph.add_node(node.__name__, node)
+        graph.add_edge(previous, node.__name__)
+        previous = node.__name__
+    graph.add_edge(previous, END)
+    with tracing_context(enabled=False):
+        result = graph.compile().invoke({"goal": goal})
+    advice = result["advice"]
+    mission = dict(
+        nodes=[n.__name__ for n in nodes],
+        goal=goal,
+        at=int(time.time()),
+        steps=steps,
+        advice=advice,
+    )
     data["missions"] = (data.get("missions", []) + [mission])[-12:]

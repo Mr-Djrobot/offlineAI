@@ -1,5 +1,7 @@
 # AegisQA
 
+**Offline runtime branch.** Start with [runtime setup and validation](docs/RUNTIME.md). Install the execution package before running browser tests. The agent uses LangGraph and optional local llama.cpp. The private staging topology is under deploy/.
+
 Open the [agent evaluation guide](docs/PILOT.md) for setup, a walkthrough and signed offline installation. See the [milestone review](project/ROADMAP.md) for verified capabilities and outstanding work. Editors create and search their projects. Viewers have read-only access to their own records. Accounts are provisioned locally. This development release is for loopback use with synthetic data.
 
 ## Run locally
@@ -8,6 +10,7 @@ Use Python 3.12, Node 24 and pnpm 11. From the repository root in PowerShell, wi
 
 ```powershell
 python -m pip install -r requirements.lock
+pnpm --dir execution install --frozen-lockfile --ignore-scripts
 pnpm --dir frontend install --frozen-lockfile --ignore-scripts
 pnpm --dir frontend run build
 $env:AEGIS_AUDIT_KEY = python -c "import secrets; print(secrets.token_hex(32))"
@@ -27,4 +30,4 @@ After building, make Playwright available to Node in the repository root (tested
 
 Import synthetic UTF-8 TXT or Markdown, one requirement per line. Local search ranks up to five records by shared terms and optional local semantic similarity. Optional AEGIS_MODEL selects a preinstalled model on local Ollama port 11434. Use only offline models with egress blocked. Model responses are advisory. Drafts use fixed rules. The transfer sample supports automated numeric checks, other text gets editable manual templates.
 
-The run button executes a fixed Playwright worker against execution/transfer.html only. Review exported scripts separately and provision dependencies and browser drivers offline before manual use. AEGIS_DEVICE_OWNER and AEGIS_APPIUM_SESSION enable screenshot polling from an existing Appium session on loopback port 4723 for the named account. Use a dedicated synthetic device and stop the viewer when done. The preview stores up to 100 runs per project, including screenshots. Reports include project content and evidence. Keep them local.
+The run button reserves a job and compiles the reviewed template against execution/transfer.html. See RUNTIME.md for the Selenium, Celery and Appium profiles. Use a dedicated synthetic device and release the session when done. Reports include project content and evidence. Keep them local.

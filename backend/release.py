@@ -76,7 +76,10 @@ def pack(private, destination):
     root = Path(__file__).resolve().parents[1]
     files = [
         root / "requirements.lock",
-        root / "execution/run.cjs",
+        root / "execution/approved.ts.in",
+        root / "execution/TransferTest.java.in",
+        root / "execution/package.json",
+        root / "execution/pnpm-lock.yaml",
         root / "execution/transfer.html",
         root / "frontend/dist/index.html",
         root / "frontend/pnpm-lock.yaml",

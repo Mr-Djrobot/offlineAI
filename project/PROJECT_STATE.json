@@ -1,12 +1,11 @@
 {
- "project":"AegisQA","version":"0.4.0-preview","current_milestone":"M14 local evaluation",
- "current_sprint":"S04 agent workspace",
- "completed_task":"Integrate M2–M8 preview and add local M9–M14 evaluation tools",
- "completed_modules":["M0 factory","M1 portal foundation","Local agent demonstration"],
- "verified_checks":["M0 validation","Python compilation","TypeScript and Vite build","16 unit and integration tests including real local MiniLM","Edge workflow smoke","Offline signed package installation and entitlement startup"],
- "test_pass_count":17,"test_fail_count":0,
- "blockers":["See project/ROADMAP.md for remaining milestone scope","Human security approval before merge"],
- "security_violations":[],
- "next_action":"Independent technical review",
- "next_task":"Validate full runtime on provisioned isolated infrastructure"
+ "project":"AegisQA","version":"0.5.0-local","current_milestone":"Runtime integration",
+ "current_sprint":"S05 offline runtime",
+ "completed_task":"Local LLM, LangGraph, document processing, pgvector, approval-bound execution, identity and infrastructure adapters",
+ "completed_modules":["M0 factory","M1 portal","Local runtime demonstration"],
+ "verified_checks":["M0 validation","Python compilation","TypeScript and Vite","27 Python tests including Qwen 1.5B, Java and PGlite vector retrieval","Edge UI regression including compilation and rerun","Celery worker with emulated Valkey transport","300 in-process dashboard requests"],
+ "test_pass_count":28,"test_fail_count":0,
+ "blockers":["Native stack and isolation verification","Physical Appium devices","Independent security and customer acceptance"],
+ "next_action":"Run private staging validation before merge",
+ "next_task":"Validate deployment and recovery with an independent reviewer"
 }

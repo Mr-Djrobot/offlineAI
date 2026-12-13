@@ -28,3 +28,15 @@ The smoke test needs Microsoft Edge and Playwright available to Node via local i
 ## Agent evaluation
 
 Run the preceding checks with AEGIS_ENCODER configured per PILOT.md. Require all 16 Python checks and the Edge flow. Without an encoder the semantic test skips. Exercise signed installation in a fresh directory, verify the entitlement and confirm the portal serves its compiled index. Pilot checks cover fixture consistency and current project evidence only.
+
+## Runtime checks
+
+Use docs/RUNTIME.md for prerequisites. On the development host the local model, Java worker and embedded PostgreSQL tests were enabled. All 27 Python checks and the Edge workflow passed. The Celery process test used an emulated broker. The load harness completed 100 requests per concurrency setting for a single synthetic account with ten projects.
+
+| Concurrent threads | Median ms | p95 ms | Requests/s |
+|---|---|---|---|
+| 1 | 5.7 | 6.6 | 173.4 |
+| 4 | 29.9 | 45.6 | 117.0 |
+| 8 | 67.4 | 109.5 | 110.7 |
+
+This is an in-process SQLite read benchmark. The throughput decline warrants separate measurement on the server, database and worker topology. It excludes TLS, inference latency, network overhead and execution worker load.

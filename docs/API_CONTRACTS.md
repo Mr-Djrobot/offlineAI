@@ -19,3 +19,7 @@ GET /api/v1/projects/{id}/work/state returns the owned workspace and revision. P
 ## Agent tools
 
 The same workspace URL accepts mission with a goal in text, dataset with count and seed, simulate with optional OpenAPI JSON in text, connect with source and export text, and pilot with revision. GET audit verifies account event signatures. GET state includes optional dataset, API simulation results, readiness and up to 12 recent missions. A new run replaces the current dataset or simulation output. Export results first when comparison is needed.
+
+## Offline runtime
+
+Workspace document accepts revision, source filename and base64 document. Run requires target case ID, revision, language and SHA-256 digest of the exact UTF-8 script. Its job field is the opaque identifier for GET job?id=... within the same workspace. Completion creates evidence with digest and actual compiled source. Reserve, screen, inspect and release take source as a configured device name. Sync reads an administrator-assigned provider snapshot. Metrics are exposed only on the token-protected internal monitoring path.

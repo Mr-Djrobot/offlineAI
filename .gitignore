@@ -26,3 +26,9 @@ AegisQA_Master_Milestone_Context*
 *.lic
 *.onnx
 *.zip
+execution/approved-*/
+*.gguf
+*.crt
+*.pfx
+deploy/private/
+execution/jobs/

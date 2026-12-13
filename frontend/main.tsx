@@ -8,6 +8,7 @@ import "@fontsource-variable/inter";
 import "./theme.css";
 
 type Dashboard = {
+  sso?: boolean;
   name: string;
   role: "editor" | "viewer";
   projects: { id: number; name: string; created: number }[];
@@ -25,6 +26,10 @@ function Portal() {
     setError("");
     try {
       if (action) {
+        if (action === "logout" && user?.sso) {
+          window.location.assign("/oauth2/sign_out");
+          return;
+        }
         const res = await fetch("/api/v1/" + action, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Aegis": "portal" },

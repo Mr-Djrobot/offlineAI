@@ -1,0 +1,27 @@
+import { chromium } from "playwright";
+import { pathToFileURL } from "node:url";
+import { strict as assert } from "node:assert";
+
+async function run() {
+  const browser = await chromium.launch({channel: process.env.AEGIS_BROWSER || "msedge"});
+  try {
+    const page = await browser.newPage({viewport:{width:680,height:400},serviceWorkers:"block"});
+    const target = pathToFileURL("execution/transfer.html").href;
+    await page.route("**/*", r => r.request().url() === target ? r.continue() : r.abort());
+    await page.goto(target);
+    await page.fill("#amount", "__AMOUNT__");
+    const submit = page.locator("__SELECTOR__");
+    const found = await submit.count();
+    if (found === 1) await submit.click();
+    const actual = await page.innerText("#result");
+    const button = await page.locator("button").evaluate(b => b.outerHTML);
+    const image = (await page.screenshot()).toString("base64");
+    const status = found !== 1 ? "Locator missing" : actual === "__EXPECTED__" ? "Passed" : "Assertion failed";
+    console.log(JSON.stringify({actual,button,image,status}));
+    assert.equal(found,1);
+    assert.equal(actual,"__EXPECTED__");
+  } finally {
+    await browser.close();
+  }
+}
+run().catch(() => {process.exitCode=1});
