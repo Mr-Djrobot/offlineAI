@@ -3,14 +3,16 @@
 import json
 import os
 import threading
+from contextvars import ContextVar
 
 import httpx
 
 gate = threading.Lock()
+selection = ContextVar("project_model", default=None)
 
 
 def enabled():
-    return os.getenv("AEGIS_LLM") == "llama"
+    return bool(selection.get()) or os.getenv("AEGIS_LLM") == "llama"
 
 
 def generate(system, prompt, schema=None):
@@ -19,12 +21,15 @@ def generate(system, prompt, schema=None):
         if os.getenv("AEGIS_NETWORK") == "compose"
         else "http://127.0.0.1:18182"
     )
+    selected=selection.get()
+    if selected:
+        url="http://127.0.0.1:11434" if selected["provider"]=="Ollama" else "http://127.0.0.1:18182"
     messages = [
         {"role": "system", "content": system},
         {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
     ]
     payload = {
-        "model": "local",
+        "model": selected["name"] if selected else "local",
         "messages": messages,
         "temperature": 0,
         "max_tokens": 180,

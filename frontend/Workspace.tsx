@@ -21,6 +21,8 @@ import { Workflow, Braces, Plug, Shield, ClipboardCheck } from "lucide-react";
 import "./work.css";
 import { WorkflowStudio, Live } from "./Workflow";
 import { Banks } from "./Banks";
+import {Explorer,Analytics} from "./Explorer";
+import {Connections} from "./Connections";
 
 type Req = {
   id: number;
@@ -80,10 +82,13 @@ const pages = [
   "Security",
   "Pilot checks",
   "Workflows",
+  "Test explorer",
+  "Offline models",
 ];
 const icons = [
   Workflow,
   Files,
+  Database,
   FlaskConical,
   CodeXml,
   Smartphone,
@@ -95,6 +100,7 @@ const icons = [
   Shield,
   ClipboardCheck,
   Workflow,
+  Files,
 ];
 const percent = (n: number, d: number) =>
   d ? Math.round((100 * n) / d) + "%" : "—";
@@ -415,7 +421,7 @@ export function Workspace({
         <button onClick={back}>
           <ChevronLeft /> All projects
         </button>
-        {[12, 0, 1, 2, 7, 8, 3, 4, 5, 6, 9, 10, 11].map((i) => {
+        {[12, 13, 0, 1, 2, 7, 8, 3, 4, 5, 6, 14, 9, 10, 11].map((i) => {
           const p = pages[i];
           const Icon = icons[i];
           return (
@@ -477,6 +483,9 @@ export function Workspace({
           )}{" "}
           {err && <p role="alert">{err}</p>}
           <fieldset disabled={busy}>
+            {page===13&&<Explorer project={project}/>}
+            {(page===4||page===14)&&<Connections pid={project.id} models={page===14} refresh={()=>act("state")}/>}
+            {page===6&&<Analytics state={state} pid={project.id}/>}
             {page === 6 && (
               <div className="metrics">
                 {metrics.map(([label, n, hint, Icon, i]) => (

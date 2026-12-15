@@ -1,6 +1,11 @@
 {
   "project": "AegisQA",
-  "version": "0.6.0-local",
+  "version": "0.7.0-preview",
+  "ux_preview": {
+    "features": ["Shared light theme", "Draft asset explorer with revision history", "Execution trends and workflow waterfall", "Appium setup form", "Local model inventory and project selection"],
+    "verification": ["Frontend build", "Seven portal tests", "Two catalog tests", "Edge explorer and model navigation"],
+    "remaining": ["Connect explorer drafts to execution and retrieval", "Physical device validation", "Validate switching between installed Qwen and DeepSeek"]
+  },
   "current_milestone": "Workflow evaluation",
   "current_sprint": "S06 workflow evaluation",
   "completed_task": "Editable banking workflow graph, published versions, scheduling, approval-bound live browser evidence, synthetic data and HTTP mock",

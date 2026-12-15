@@ -216,6 +216,7 @@ def preflight(g, data):
 
 
 def summarize(node, data, ctx):
+    inference.selection.set(data.get("model_choice"))
     from .quality import design, scripts
 
     role = node.role

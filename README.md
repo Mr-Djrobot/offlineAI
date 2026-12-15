@@ -1,5 +1,12 @@
 # AegisQA
 
+The current UX preview adds a shared light theme, a draft asset explorer with
+revision history, execution trends and workflow waterfall, Appium connection
+setup, and project model selection from local llama.cpp and Ollama services.
+Explorer drafts are not yet connected to execution or RAG indexing. Physical
+device execution and switching between installed Qwen and DeepSeek models
+still require validation. See [handoff](project/HANDOFF.md) for details.
+
 **Offline runtime branch.** Start with [runtime setup and validation](docs/RUNTIME.md). Install the execution package before running browser tests. The agent uses LangGraph and optional local llama.cpp. The private staging topology is under deploy/.
 
 Open the [agent evaluation guide](docs/PILOT.md) for setup, a walkthrough and signed offline installation. See the [milestone review](project/ROADMAP.md) for verified capabilities and outstanding work. Editors create and search their projects. Viewers have read-only access to their own records. Accounts are provisioned locally. This development release is for loopback use with synthetic data.

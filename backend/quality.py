@@ -400,6 +400,8 @@ def mobile(actor):
 
 
 def register(app, current, get_engine):
+    from . import catalog
+    catalog.register(app, current, get_engine)
     from . import pipelines
 
     pipelines.register(app, current, get_engine)
@@ -428,6 +430,7 @@ def register(app, current, get_engine):
             else {"requirements": [], "cases": [], "runs": [], "repairs": []}
         )
         rev = row.revision if row else 0
+        inference.selection.set(data.get("model_choice"))
         previous_count = len(data["requirements"])
 
         def ask_project(context, question):

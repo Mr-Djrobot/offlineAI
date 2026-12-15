@@ -18,6 +18,17 @@ leases = {}
 
 def inventory(actor):
     devices = json.loads(os.getenv("AEGIS_DEVICES") or "{}")
+    from .db import database, workspace, projects
+    import sqlalchemy as sa
+    engine=database()
+    try:
+        with engine.connect() as c:
+            for data in c.scalars(sa.select(workspace.c.data).join(projects,workspace.c.project==projects.c.id).where(projects.c.owner==actor)):
+                devices.update(data.get("devices",{}))
+    except sa.exc.SQLAlchemyError:
+        pass
+    finally:
+        engine.dispose()
     return {name: d for name, d in devices.items() if d["owner"] == actor}
 
 

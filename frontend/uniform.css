@@ -1,0 +1,10 @@
+:root{color-scheme:light;--bg:#f5f7fa;--panel:#fff;--line:#d5dce5;--ink:#182230;--muted:#56667c;--accent:#2457a6;--wash:#eaf2ff}
+body{background:var(--bg);color:var(--ink)}
+body>.login,.login,.login section,.welcome{background:white;color:var(--ink);border-color:var(--line);border-radius:8px}
+.login .mesh{display:none}
+input,textarea,select{background:white;color:var(--ink);border:1px solid var(--line)}
+button{background:var(--accent);color:white;border-radius:6px}
+button:hover{background:#1e4786;color:white}
+.login p,.login small{color:var(--muted)}
+header b,header button{background:#eaf2ff;color:#2457a6}
+.work meter{width:45%;height:20px;margin:0 12px}
